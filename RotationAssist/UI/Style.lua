@@ -1,4 +1,4 @@
--- Vendored from MaterialCraftUI v1.9.0. Change it there, then run tools/sync_style.py.
+-- Vendored from MaterialCraftUI v1.10.0. Change it there, then run tools/sync_style.py.
 -- MIT License, Copyright (c) 2026 Expulsion: https://github.com/iExpulsion/MaterialCraftUI
 -- MaterialCraftUI: a flat dark style kit for WoW 3.3.5 addons on Material 3 color roles: one accent color, 1px
 -- borders, state layers and a few button kinds. Each addon ships its own copy, listed in its .toc, and reads it
@@ -1500,6 +1500,18 @@ local function newRow(self, i)
 	if self.reorder then
 		self.reorder:Attach(row, function(r) return r.item and self.cell(r.item, self.columns[1].key) end)
 	end
+	-- a checkbox in each column marked check, placed by layout and shown by Redraw
+	row.checks = {}
+	for c, col in ipairs(self.columns) do
+		if col.check then
+			local box = S.Check(row, nil, function()
+				local item = itemOf(row)
+				if item and self.onCheck then self.onCheck(item, col.key) end
+			end)
+			box.tooltipText = col.checkTooltip
+			row.checks[c] = box
+		end
+	end
 	return row
 end
 
@@ -1571,6 +1583,11 @@ local function layout(self)
 			fs:SetPoint("LEFT", row, "LEFT", col.x + 6 + inset, 0)
 			fs:SetWidth(col.width - 12 - (col.barInset or 0) - inset)
 			if col.hidden then fs:Hide() else fs:Show() end
+			local box = row.checks[c]
+			if box then
+				box:ClearAllPoints()
+				box:SetPoint("LEFT", row, "LEFT", col.x + 6 + inset, 0)
+			end
 		end
 	end
 end
@@ -1582,6 +1599,8 @@ end
 -- stickyHeaders (once a group's header scrolls off, the top row shows it over the group's rows),
 -- headerColor(item) -> color for a group header's label and the rule under it (S.colors' red, blue, green and
 -- yellow are there for this), or nil for the usual heading color and no rule,
+-- checked(item, key) -> true or false for the checkbox in a column marked check (nil: no box on that row; the
+-- column's checkTooltip shows on hovering a box), onCheck(item, key) when one is clicked,
 -- isSelected(item), plain (a bare list for inside a menu or popup: no well frame and no column headers),
 -- onMove(from, to) (rows can be dragged to reorder; from and to are item indexes, to as it is after the move, and
 -- the table leaves moving the item to the caller). The table's frame is .frame; its contents sit inside the well's
@@ -1593,7 +1612,8 @@ function Table.New(parent, name, width, height, opts)
 	local self = setmetatable({ columns = opts.columns, rowH = opts.rowH or 20, icons = opts.icons, cell = opts.cell,
 		iconOf = opts.icon, tooltip = opts.tooltip, onClick = opts.onClick, onSort = opts.onSort, header = opts.header,
 		headerClicks = opts.headerClicks, stickyHeaders = opts.stickyHeaders, headerColor = opts.headerColor,
-		isSelected = opts.isSelected, plain = opts.plain, onMove = opts.onMove, items = {}, width = width,
+		isSelected = opts.isSelected, plain = opts.plain, onMove = opts.onMove, checked = opts.checked,
+		onCheck = opts.onCheck, items = {}, width = width,
 		innerW = width - 2 * inset,
 		offset = 0, rows = {}, headers = {} }, { __index = Table })
 	local columns = {}
@@ -1725,7 +1745,10 @@ function Table:SetColumnShown(key, shown)
 			changed = true
 		end
 	end
-	if changed then layout(self) end
+	if changed then
+		layout(self)
+		self:Redraw()
+	end
 end
 
 function Table:SetSort(key, desc)
@@ -1798,11 +1821,25 @@ function Table:Redraw()
 				row.headerRule:Hide()
 			end
 		end
+		for c, box in pairs(row.checks) do
+			local col, on = self.columns[c], nil
+			if item and not header and not col.hidden and self.checked then on = self.checked(item, col.key) end
+			if on == nil then
+				box:Hide()
+			else
+				box:SetChecked(on)
+				box:Show()
+			end
+		end
 		if item and not header then
 			for c, col in ipairs(self.columns) do
-				local text, color = self.cell(item, col.key)
-				row.cells[c]:SetText(text or "")
-				row.cells[c]:SetTextColor(unpack(color or S.colors.text))
+				if col.check then
+					row.cells[c]:SetText("")
+				else
+					local text, color = self.cell(item, col.key)
+					row.cells[c]:SetText(text or "")
+					row.cells[c]:SetTextColor(unpack(color or S.colors.text))
+				end
 			end
 			if self.icons then
 				local tex = self.iconOf and self.iconOf(item)
