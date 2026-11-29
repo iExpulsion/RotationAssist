@@ -69,11 +69,12 @@ local TRIGGER_GUIDE = {
 }
 
 local PLACES = {
-	{ value = "jump", text = "When Met: Jump Ahead",
+	{ value = "jump", text = "Jump Ahead", label = "When Met: Jump Ahead",
 		tooltip = "While the trigger is met, the spell is tried before everything else. For procs and short windows." },
-	{ value = "keep", text = "When Met: Stay in Place",
+	{ value = "keep", text = "Stay in Place", label = "When Met: Stay in Place",
 		tooltip = "The trigger only allows the spell; it waits its turn in the list. For fillers." },
 }
+local PLACE_MENU = { { heading = "When Met" }, PLACES[1], PLACES[2] }
 
 -- Names of what a spell with a met trigger goes ahead of: the actions above it the pick would otherwise try first
 -- (spells with no trigger or that stay in place, and Sequence and Steps blocks). Off-GCD spells and once-per-reset
@@ -302,7 +303,7 @@ local function createDetail(parent, width, height)
 	d.place = S.Dropdown(d, 200, function(value)
 		edit(function(a) a.keep = value == "keep" or nil end)
 	end)
-	d.place:SetOptions(PLACES)
+	d.place:SetOptions(PLACE_MENU)
 	d.optionsHead = section(d, inner, "Options")
 	d.jumps = S.Text(d, "small", C.muted)
 	d.jumps:SetWidth(inner)
@@ -1097,7 +1098,7 @@ local function renderDetail(rotation, state, compiled)
 		d.readback.full = triggered and (RA.Triggers.Describe(action.trigger, false, paintName) or RA.Spells.Trim(action.trigger)) or nil
 		d.editTrigger.label:SetText(triggered and "Edit" or "Add")
 		d.editWhen.label:SetText(RA.Spells.Trim(action.when) ~= "" and "Edit" or "Add")
-		d.place:SetText(PLACES[action.keep and 2 or 1].text)
+		d.place:SetText(PLACES[action.keep and 2 or 1].label)
 		local jumps = Editor.JumpsAhead(mode.actions, state.action)
 		-- the names of the actions it goes ahead of, colored like the readbacks' names
 		for i, name in ipairs(jumps) do jumps[i] = S.Hex(C.accent, name) end
