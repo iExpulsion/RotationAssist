@@ -1,5 +1,24 @@
 # Changelog
 
+## 1.10.0
+
+### Themes
+
+- **DragonUI:** With DragonUI installed, the **Theme** menu in the title bar offers a DragonUI theme: metal-framed
+  windows on rock, red buttons, and DragonUI's own dropdowns, checkboxes and scroll bars.
+- **Cognac:** Scroll bars have a gold capsule for their thumb, and button labels sit centered on their plates.
+- **A Missing Theme Stays Picked:** If a theme you picked comes from another addon, such as DragonUI, and that addon
+  is off for a session, Rotation Assist draws its default theme meanwhile and goes back to yours once it's back.
+  Hovering the **Theme** menu says so.
+- **Themes from Other Addons:** Theme pack addons can add their own themes to the **Theme** menu.
+
+### Menus
+
+- **When Met:** The action editor's **When Met** menu lists **Jump Ahead** and **Stay in Place** under a When Met
+  heading; the closed dropdown still reads "When Met: ...".
+- **Menus Fit Their Choices:** Dropdown menus grow to fit their longest choice instead of cutting it off.
+- **Dropdown Tooltips:** Hovering a dropdown shows its choice in a tooltip only when the choice is cut off.
+
 ## 1.9.0
 
 ### Triggers and Conditions
