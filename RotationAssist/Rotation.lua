@@ -26,7 +26,7 @@ function Rotation.New(name, classes)
 		classes = classes or RA:PlayerClasses(),
 		modes = { { label = "Main", actions = {} } },
 		switch = { kind = "none" },
-		options = { target = true, attack = true },
+		options = { target = true, attack = true, smart = true },
 		notes = "",
 	}
 end

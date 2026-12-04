@@ -300,6 +300,23 @@ local function createDetail(parent, width, height)
 		"When Rotation Assist picks the spell.")
 	d.editTrigger = d.triggerHead.button
 	d.readback = readback("Trigger", function() Editor.OpenTrigger() end)
+	d.smartOff = CreateFrame("Frame", nil, d)
+	d.smartOff:SetSize(inner, CONTROL_H)
+	d.smartOff.button = S.Button(d.smartOff, "Turn On", "secondary", 70, function()
+		local rotation = RA.Window.Selected()
+		if rotation then
+			rotation.options = rotation.options or {}
+			rotation.options.smart = true
+			RA.Window.Edited()
+		end
+	end, "Turns on Smart Picks for this rotation, so each press casts the spell the Rotation Button shows. It's on the Modes tab too.")
+	d.smartOff.button:SetPoint("RIGHT")
+	d.smartOff.text = S.Text(d.smartOff, "small", C.warn)
+	d.smartOff.text:SetPoint("LEFT")
+	d.smartOff.text:SetPoint("RIGHT", d.smartOff.button, "LEFT", -GAP, 0)
+	d.smartOff.text:SetJustifyH("LEFT")
+	d.smartOff.text:SetWordWrap(false)
+	d.smartOff.text:SetText("Smart Picks Is Off, So Presses Ignore This")
 	d.place = S.Dropdown(d, 200, function(value)
 		edit(function(a) a.keep = value == "keep" or nil end)
 	end)
@@ -358,11 +375,12 @@ local function createDetail(parent, width, height)
 end
 
 -- Stacks the controls this kind of action uses under the title, top to bottom. placed: the spell has a trigger
--- whose When Met choice matters (not off the global cooldown).
-local function layoutDetail(d, kind, placed)
+-- whose When Met choice matters (not off the global cooldown). ignored: it has a trigger, but Smart Picks is off.
+local function layoutDetail(d, kind, placed, ignored)
 	local controls = {
 		{ d.whenHead, d.whenReadback, show = kind == "spell" or kind == "sequence" },
 		{ d.triggerHead, d.readback, show = kind == "spell" },
+		{ d.smartOff, show = kind == "spell" and ignored },
 		{ d.place, d.jumps, show = kind == "spell" and placed },
 		{ d.spellsLabel, d.spells, show = kind == "sequence" },
 		{ d.resetLabel, d.reset, show = kind == "sequence" },
@@ -1093,6 +1111,7 @@ local function renderDetail(rotation, state, compiled)
 		d.none:Hide()
 		local triggered = action.kind == "spell" and RA.Triggers.Has(action.trigger)
 		local placed = triggered and not action.offGcd
+		local ignored = triggered and not (rotation.options and rotation.options.smart)
 		d.readback.text:SetText(triggered and (RA.Triggers.Describe(action.trigger, true, paintName) or S.Hex(C.accent, RA.Spells.Trim(action.trigger)))
 			or S.Hex(C.muted, "None: the spell is tried in its place on every press."))
 		d.readback.full = triggered and (RA.Triggers.Describe(action.trigger, false, paintName) or RA.Spells.Trim(action.trigger)) or nil
@@ -1118,11 +1137,11 @@ local function renderDetail(rotation, state, compiled)
 			or RA.Conditions.Describe(when, true, paintName) or S.Hex(C.accent, when))
 		d.whenReadback.full = when ~= "" and (RA.Conditions.Describe(when, false, paintName) or when) or nil
 		Editor.FitReadbacks(d)
-		layoutDetail(d, action.kind, placed)
+		layoutDetail(d, action.kind, placed, ignored)
 		-- wrapped text is measured once the client has drawn it, so the pane lays out again on the next frame
 		d:SetScript("OnUpdate", function(self)
 			self:SetScript("OnUpdate", nil)
-			if Editor.FitReadbacks(self) then layoutDetail(self, action.kind, placed) end
+			if Editor.FitReadbacks(self) then layoutDetail(self, action.kind, placed, ignored) end
 		end)
 		setText(d.spells, RA.Spells.ListText(action.spells))
 		setText(d.reset, action.reset)

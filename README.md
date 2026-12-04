@@ -134,9 +134,12 @@ On the **Modes** tab, pick one of three ways to run the list:
 | **Smart Picks**         | Casts the spell the Rotation Button shows      | Procs, debuffs to keep up, most damage         |
 | **One Spell per Press** | Tries one spell per press, top ones most often | Healing or no target, when a plain list stalls |
 
-Smart Picks is the one that lets triggers (next step) decide what casts, so turn it on for a damage rotation.
-Also turn on **Target the Nearest Enemy** and **Start Auto-Attack** if you want a press to pick a target and start
-attacking for you.
+Smart Picks is the one that lets triggers (next step) decide what casts. New rotations start with it on; turn it off
+for healing. While it's off, triggers only change the Rotation Button, and the Actions tab says so under a spell's
+trigger, with a button to turn it on.
+
+New rotations also start with **Target the Nearest Enemy** and **Start Auto-Attack** on, so a press picks a target
+and starts attacking for you.
 
 ![The Modes tab: a Melee mode and a Lich Form AoE mode switched by the condition rule [form:4] 2; 1, with Target the Nearest Enemy, Start Auto-Attack and Smart Picks on](docs/images/modes.png)
 
