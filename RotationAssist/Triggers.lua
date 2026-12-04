@@ -131,7 +131,7 @@ local function readTerm(term)
 	if shape == "count" and no == "" and name and COMPARE[op] then
 		parts = { kind = kind, name = trim(name), op = op, value = tonumber(number) }
 	elseif kind == "without" then
-		problem = ("\"%s\" Needs a Count, Like without:Corruption>=1"):format(term)
+		problem = ("\"%s\" Needs a Count, Like without:X>=1"):format(term)
 	elseif shape == "count" then
 		problem = ("\"%s\" Needs a Count, Like stacks:Maelstrom Weapon>=5"):format(term)
 	elseif shape == "aura" and (no == "" or no == "no") then

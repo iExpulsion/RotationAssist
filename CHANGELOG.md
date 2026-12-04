@@ -1,5 +1,24 @@
 # Changelog
 
+## 1.11.0
+
+### Next Enemy
+
+- **Next Enemy:** a new kind of action for keeping debuffs on several enemies. Give each debuff a trigger for when it's
+  missing and add **Next Enemy** at the end of the list: once they're all on your target, the next press targets
+  another enemy and starts over. It needs Smart Picks.
+- **When It Switches:** it stays while a missing debuff only waits for mana, runes or you to stand still. A ready spell
+  with no trigger above it goes first, so leave out a filler.
+- **Choosing Enemies:** it targets like Tab, so it can pick an enemy you haven't pulled. Give it the trigger
+  `[enemies>=2]` to switch only while you're fighting more than one.
+
+### Smart Picks
+
+- **On in New Rotations:** new rotations start with Smart Picks on, so triggers decide what a press casts. Turn it off
+  on the **Modes** tab for healing. Rotations you already have, and ones you import, keep their own setting.
+- **Ignored Triggers:** with Smart Picks off, the Actions tab says "Smart Picks Is Off, So Presses Ignore This" under a
+  spell's trigger, with a **Turn On** button.
+
 ## 1.10.1
 
 ### Themes

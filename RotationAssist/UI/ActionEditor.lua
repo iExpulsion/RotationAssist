@@ -887,7 +887,7 @@ sheetRender = function()
 	local def = f.def
 	f.title:SetText(def.title:format(action and RA.Rotation.ActionText(action) or "?"))
 	y = y + CONTROL_H + GAP
-	f.intro:SetText(def.intro)
+	f.intro:SetText(action and action.kind == "next" and "Checked as you press. It only switches while these hold." or def.intro)
 	place(f.intro, 2 * 14)
 	y = y + PAD
 	f.text.placeholder:SetText(def.placeholder)
