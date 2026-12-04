@@ -181,10 +181,26 @@ function RB.FailsQuietly(cast)
 	return not condOk(cast) or (not blocked and quiet)
 end
 
+-- Whether a spell that goes before Next Enemy still has to go on this target, its trigger met, and only waits for
+-- mana, runes or the player to stand still. One on cooldown, out of range or refused isn't worth staying for.
+local function unfinished(casts, nextEnemy)
+	local T = RA.Triggers
+	for _, cast in ipairs(casts) do
+		local before = cast.kind == "spell" and not cast.offGcd and (cast.index < nextEnemy.index or not cast.keep)
+		if before and T.Has(cast.trigger) and T.Holds(cast.trigger) and condOk(cast) and offCooldown(cast)
+			and not outOfRange(cast) and not refused(cast) then
+			local usable, noPower = IsUsableSpell(cast.name)
+			if noPower or (usable and not (RA.Runes.Enough(cast.name) and castableNow(cast))) then return true end
+		end
+	end
+	return false
+end
+
 -- The spell to suggest next, and whether a trigger picked it. A ready spell whose trigger is met comes first,
 -- wherever it is in the list. Otherwise it's the first ready GCD spell without a trigger, or with a met one that
 -- keeps its place (a spell with a trigger is only suggested while it's met). A Sequence or Steps block stops that search, since which spell it casts isn't
--- known; a once-per-reset Sequence is passed over, since most presses find it already done.
+-- known; a once-per-reset Sequence is passed over, since most presses find it already done. Next Enemy is picked once
+-- the search reaches it and the target has nothing left to wait for.
 function RB.Predict(casts)
 	casts = casts or {}
 	local T = RA.Triggers
@@ -194,9 +210,11 @@ function RB.Predict(casts)
 	end
 	for _, cast in ipairs(casts) do
 		if not cast.offGcd and not cast.once then
-			if cast.kind ~= "spell" then return cast, false end
-			local open = not T.Has(cast.trigger) or (cast.keep and T.Holds(cast.trigger))
-			if open and looksReady(cast) then return cast, false end
+			local switch = cast.kind == "next"
+			if cast.kind ~= "spell" and not switch then return cast, false end
+			local open = not T.Has(cast.trigger) or ((cast.keep or switch) and T.Holds(cast.trigger))
+			local ready = open and (switch and not unfinished(casts, cast) or not switch and looksReady(cast))
+			if ready then return cast, false end
 		end
 	end
 	return nil, false

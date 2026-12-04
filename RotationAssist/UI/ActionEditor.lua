@@ -24,7 +24,9 @@ local PLACEHOLDERS = {
 	sequence = "Spells, Comma-Separated",
 	steps = "First Step (More Below)",
 	macro = "Macro Line, Like /use 13",
+	next = "Nothing to Type",
 }
+local NEXT_EMPTY = "None: it switches once the spells above have nothing left to do on this target."
 
 -- Field guides shown on hover: a string is a paragraph (or a heading when it starts with "#"), a pair is the syntax
 -- and what it means.
@@ -77,14 +79,14 @@ local PLACES = {
 local PLACE_MENU = { { heading = "When Met" }, PLACES[1], PLACES[2] }
 
 -- Names of what a spell with a met trigger goes ahead of: the actions above it the pick would otherwise try first
--- (spells with no trigger or that stay in place, and Sequence and Steps blocks). Off-GCD spells and once-per-reset
+-- (spells with no trigger or that stay in place, Sequence and Steps blocks, and Next Enemy). Off-GCD spells and once-per-reset
 -- sequences aren't in the pick's list order.
 function Editor.JumpsAhead(actions, index)
 	local names = {}
 	for i = 1, (index or 1) - 1 do
 		local a = actions[i]
 		local spell = a.kind == "spell" and not a.offGcd and (a.keep or not RA.Triggers.Has(a.trigger))
-		local block = (a.kind == "sequence" and not a.once) or a.kind == "steps"
+		local block = (a.kind == "sequence" and not a.once) or a.kind == "steps" or a.kind == "next"
 		if spell or block then names[#names + 1] = RA.Rotation.ActionText(a) end
 	end
 	return names
@@ -170,6 +172,8 @@ local function addTyped()
 		action = { kind = "sequence", spells = RA.Spells.ListFromText(text), reset = "" }
 	elseif kind == "steps" then
 		action = { kind = "steps", steps = text ~= "" and { text } or {} }
+	elseif kind == "next" then
+		action = { kind = "next" }
 	else
 		action = { kind = "macro", text = text }
 	end
@@ -375,17 +379,18 @@ local function createDetail(parent, width, height)
 end
 
 -- Stacks the controls this kind of action uses under the title, top to bottom. placed: the spell has a trigger
--- whose When Met choice matters (not off the global cooldown). ignored: it has a trigger, but Smart Picks is off.
+-- whose When Met choice matters (not off the global cooldown). ignored: it has a trigger or is Next Enemy, but Smart
+-- Picks is off.
 local function layoutDetail(d, kind, placed, ignored)
 	local controls = {
 		{ d.whenHead, d.whenReadback, show = kind == "spell" or kind == "sequence" },
-		{ d.triggerHead, d.readback, show = kind == "spell" },
-		{ d.smartOff, show = kind == "spell" and ignored },
+		{ d.triggerHead, d.readback, show = kind == "spell" or kind == "next" },
+		{ d.smartOff, show = ignored },
 		{ d.place, d.jumps, show = kind == "spell" and placed },
 		{ d.spellsLabel, d.spells, show = kind == "sequence" },
 		{ d.resetLabel, d.reset, show = kind == "sequence" },
 		{ d.textLabel, d.text, show = kind == "steps" or kind == "macro" },
-		{ d.optionsHead, show = kind ~= "steps" and kind ~= "none" },
+		{ d.optionsHead, show = kind == "spell" or kind == "sequence" or kind == "macro" },
 		{ d.once, show = kind == "sequence" },
 		{ d.offGcd, show = kind == "spell" or kind == "macro" },
 		{ d.moving, show = kind == "spell" },
@@ -950,7 +955,8 @@ sheetRender = function()
 	local said = text ~= "" and def.describe(text, false, paintName) or nil
 	local lines = said and select(2, said:gsub("\n", "\n")) + 1 or 1
 	place(f.readLabel, 12 + 4)
-	f.readback:SetText(said or S.Hex(C.muted, text ~= "" and "It can't be read back as it is; fix it as text." or def.empty))
+	f.readback:SetText(said or S.Hex(C.muted, text ~= "" and "It can't be read back as it is; fix it as text."
+		or action and action.kind == "next" and NEXT_EMPTY or def.empty))
 	-- wrapped lines are only measured once the client has drawn the text, so until then it's a line per line break
 	local measured = f.readback:Measure()
 	f.readbackMeasured = measured
@@ -998,7 +1004,7 @@ local function openSheet(key, kinds)
 end
 
 function Editor.OpenTrigger()
-	openSheet("trigger", { spell = true })
+	openSheet("trigger", { spell = true, next = true })
 end
 
 function Editor.OpenConditions()
@@ -1074,6 +1080,7 @@ end
 local STATUS = {
 	skipped = function() return S.Hex(C.bad, "Not Known") end,
 	partial = function() return S.Hex(C.warn, "Partly Known") end,
+	smart = function() return S.Hex(C.warn, "Needs Smart Picks") end,
 }
 
 local function subText(action)
@@ -1082,7 +1089,7 @@ local function subText(action)
 	if when ~= "" then parts[#parts + 1] = when end
 	if action.kind == "sequence" and RA.Spells.Trim(action.reset) ~= "" then parts[#parts + 1] = "reset=" .. action.reset end
 	if action.kind == "sequence" and action.once then parts[#parts + 1] = "Once" end
-	if action.kind == "spell" and RA.Triggers.Has(action.trigger) then parts[#parts + 1] = "Trigger " .. RA.Spells.Trim(action.trigger) end
+	if (action.kind == "spell" or action.kind == "next") and RA.Triggers.Has(action.trigger) then parts[#parts + 1] = "Trigger " .. RA.Spells.Trim(action.trigger) end
 	if action.kind == "spell" and action.keep then parts[#parts + 1] = "Stays in Place" end
 	if action.offGcd then parts[#parts + 1] = "Off-GCD" end
 	if action.kind == "spell" and action.moving then parts[#parts + 1] = "While Moving" end
@@ -1109,11 +1116,12 @@ local function renderDetail(rotation, state, compiled)
 	for _, w in ipairs(controls) do if action then w:Show() else w:Hide() end end
 	if action then
 		d.none:Hide()
-		local triggered = action.kind == "spell" and RA.Triggers.Has(action.trigger)
-		local placed = triggered and not action.offGcd
-		local ignored = triggered and not (rotation.options and rotation.options.smart)
+		local switch = action.kind == "next"
+		local triggered = (action.kind == "spell" or switch) and RA.Triggers.Has(action.trigger)
+		local placed = triggered and not switch and not action.offGcd
+		local ignored = (triggered or switch) and not (rotation.options and rotation.options.smart)
 		d.readback.text:SetText(triggered and (RA.Triggers.Describe(action.trigger, true, paintName) or S.Hex(C.accent, RA.Spells.Trim(action.trigger)))
-			or S.Hex(C.muted, "None: the spell is tried in its place on every press."))
+			or S.Hex(C.muted, switch and NEXT_EMPTY or "None: the spell is tried in its place on every press."))
 		d.readback.full = triggered and (RA.Triggers.Describe(action.trigger, false, paintName) or RA.Spells.Trim(action.trigger)) or nil
 		d.editTrigger.label:SetText(triggered and "Edit" or "Add")
 		d.editWhen.label:SetText(RA.Spells.Trim(action.when) ~= "" and "Edit" or "Add")
@@ -1126,8 +1134,8 @@ local function renderDetail(rotation, state, compiled)
 			or ("While met, it goes ahead of %s."):format(Editor.NameList(jumps)))
 		d.title:SetText(RA.Rotation.ActionText(action))
 		local status = compiled.status[state.action]
-		local kindText = ({ spell = "Spell", sequence = "Sequence", steps = "Steps", macro = "Macro" })[action.kind]
-		local problems = action.kind == "spell" and RA.Triggers.Problems(action.trigger) or {}
+		local kindText = ({ spell = "Spell", sequence = "Sequence", steps = "Steps", macro = "Macro", next = "Action" })[action.kind]
+		local problems = (action.kind == "spell" or switch) and RA.Triggers.Problems(action.trigger) or {}
 		d.status:SetText(("%s %d of %d"):format(kindText, state.action, #mode.actions) .. (status == "skipped"
 			and ("  " .. S.Hex(C.bad, "Skipped: Not Known on This Character")) or status == "partial"
 			and ("  " .. S.Hex(C.warn, "Some Spells Not Known")) or "")

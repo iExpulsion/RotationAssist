@@ -8,7 +8,8 @@ local RA = NS.RA
 --          | { kind = "sequence", spells = { ... }, reset, when, once }   (once: stop after the last spell until reset)
 --          | { kind = "steps", steps = { "line", ... } }
 --          | { kind = "macro", text, offGcd }
--- switch   = { kind = "none" } | { kind = "toggle", spell } | { kind = "rule", rule = "[form:3] 2; 1" }
+--          | { kind = "next", trigger }   (targets another enemy once the spells above are done here; Smart Picks only)
+-- switch  = { kind = "none" } | { kind = "toggle", spell } | { kind = "rule", rule = "[form:3] 2; 1" }
 local Rotation = {}
 RA.Rotation = Rotation
 
@@ -18,6 +19,7 @@ Rotation.KINDS = {
 	{ value = "sequence", text = "Sequence", tooltip = "/castsequence: moves to the next spell only when a cast succeeds." },
 	{ value = "steps", text = "Steps", tooltip = "One macro line per press, in order, whether or not it casts." },
 	{ value = "macro", text = "Macro", tooltip = "A macro line run as it is, such as /use 13." },
+	{ value = "next", text = "Next Enemy", tooltip = "Targets another enemy, like Tab, once the spells above it have nothing left to do on this one. For keeping debuffs on several enemies. Needs Smart Picks." },
 }
 
 function Rotation.New(name, classes)
@@ -118,6 +120,8 @@ function Rotation.ActionText(action)
 		text = "Sequence: " .. RA.Spells.ListText(action.spells)
 	elseif action.kind == "steps" then
 		text = RA.Style.Count(#(action.steps or {}), "Step")
+	elseif action.kind == "next" then
+		text = "Next Enemy"
 	else
 		text = action.text ~= "" and action.text or "Empty Macro"
 	end
@@ -126,5 +130,6 @@ end
 
 function Rotation.ActionIcon(action)
 	local spell = action.kind == "spell" and action.spell or action.kind == "sequence" and (action.spells or {})[1]
-	return spell and RA.Spells.Icon(spell) or "Interface\\Icons\\INV_Misc_Note_01"
+	local other = action.kind == "next" and "Interface\\Icons\\Ability_Hunter_SniperShot" or "Interface\\Icons\\INV_Misc_Note_01"
+	return spell and RA.Spells.Icon(spell) or other
 end

@@ -64,6 +64,10 @@ end
 -- Which lines' gates clear the target, reused from press to press.
 local clears, NONE = {}, {}
 
+-- With every enemy in reach done, a mashed key would switch targets many times a second.
+Smart.SWITCH_GAP = 0.25
+local switchedAt
+
 -- The pick, and which lines' gates clear the target, all decided before the first gate runs.
 local function pick()
 	local casts = currentCasts()
@@ -75,8 +79,18 @@ local function pick()
 	if not InCombatLockdown() then fillSolo(not targeted and not waiting and cast and cast.index) end
 	for k in pairs(clears) do clears[k] = nil end
 	local refused, T = RA.RotationButton.Refused, RA.Triggers
+	-- Next Enemy's line runs after every GCD line, so each of those is before it. It casts nothing, so it can go
+	-- during the global cooldown
+	local switch = cast ~= nil and cast.kind == "next"
+	local place = switch and math.huge or cast and cast.index
+	if switch and (switchedAt == nil or GetTime() - switchedAt >= Smart.SWITCH_GAP) then
+		switchedAt = GetTime()
+		Smart.next = cast.index
+	end
 	for _, other in ipairs(casts) do
-		if other.offGcd then
+		if other.kind == "next" then
+			clears[other.index] = nil
+		elseif other.offGcd then
 			-- its line runs after every gate; a ready one whose trigger isn't met must not cast, and clearing the target
 			-- also drops it if it was queued on the next swing (Heroic Strike below the rage it should keep)
 			local unmet = other.kind == "spell" and T.Has(other.trigger) and not T.Holds(other.trigger)
@@ -89,7 +103,7 @@ local function pick()
 			local spell = other.kind == "spell"
 			local held = spell and refused(other)
 			local unmet = spell and T.Has(other.trigger) and not T.Holds(other.trigger)
-			clears[other.index] = held or (cast == nil and unmet) or (cast ~= nil and mustClear(other, cast.index))
+			clears[other.index] = held or (cast == nil and unmet) or (cast ~= nil and mustClear(other, place))
 		end
 	end
 	return cast and cast.index, clears
@@ -98,10 +112,11 @@ end
 -- An error here would run the error handler inside the macro, and the game blocks the rest of the press ("Interface
 -- action failed because of an AddOn"), so a failed pick falls back to the plain list instead.
 function RAPick()
+	Smart.next = nil
 	local ok, index, picked = pcall(pick)
 	Smart.pick = ok and index or nil
 	Smart.clears = ok and picked or NONE
-	if not ok then Smart.failed = index end
+	if not ok then Smart.failed, Smart.next = index, nil end
 end
 
 -- the error still gets reported, on the next frame, once the macro is done
@@ -131,4 +146,10 @@ end)
 -- the press works like a plain list.
 function RAGate(index)
 	if Smart.clears and Smart.clears[index] then ClearTarget() end
+end
+
+-- Next Enemy's gate works the other way round: it stays shut unless this press picked it, so a failed pick can't
+-- switch targets.
+function RANext(index)
+	if Smart.next ~= index then ClearTarget() end
 end

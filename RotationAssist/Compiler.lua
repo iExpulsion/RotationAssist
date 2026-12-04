@@ -54,7 +54,7 @@ local function stepLine(line)
 	return (line:sub(1, 1) == "/" or line == "") and line or ("/cast " .. line)
 end
 
--- One mode to { text, lines, status = { [actionIndex] = "ok" | "skipped" | "partial" }, skipped = { names },
+-- One mode to { text, lines, status = { [actionIndex] = "ok" | "skipped" | "partial" | "smart" (needs Smart Picks) }, skipped = { names },
 -- casts = { { index, kind, name, cond, offGcd } }, steps = { { lines } }, warnings = { text } }. Steps blocks get
 -- step buttons numbered from firstStep.
 function Compiler.CompileMode(rotation, mode, env, firstStep)
@@ -63,7 +63,7 @@ function Compiler.CompileMode(rotation, mode, env, firstStep)
 	local guard = options.channels and "nochanneling" or nil
 	local smart = options.smart
 	local result = { lines = {}, status = {}, skipped = {}, casts = {}, steps = {}, solo = {}, warnings = {}, smart = smart }
-	local early, late, gates, earlyGates, soloClicks = {}, {}, {}, {}, {}
+	local early, late, gates, earlyGates, soloClicks, switches = {}, {}, {}, {}, {}, {}
 
 	-- Smart Picks gates each GCD line on [exists]: at press time the addon clears the target for every line but
 	-- the one it picked, so only that one can cast. An off-GCD spell with a trigger is gated the same way, unless it
@@ -153,6 +153,13 @@ function Compiler.CompileMode(rotation, mode, env, firstStep)
 			else
 				status = "skipped"
 			end
+		elseif action.kind == "next" then
+			if smart then
+				switches[#switches + 1] = index
+				result.casts[#result.casts + 1] = { index = index, kind = "next", name = "Next Enemy", trigger = trim(action.trigger) }
+			else
+				status = "smart"
+			end
 		else
 			local any = false
 			for line in (action.text or ""):gmatch("[^\n]+") do
@@ -195,6 +202,12 @@ function Compiler.CompileMode(rotation, mode, env, firstStep)
 		for _, line in ipairs(soloClicks) do lines[#lines + 1] = line end
 		lines[#lines + 1] = "/stopmacro [noexists]"
 		addGated(late, gates)
+		-- after every GCD line, wherever it is in the list: the gates are decided for the target the press started with
+		for _, index in ipairs(switches) do
+			lines[#lines + 1] = ("/run RANext(%d)"):format(index)
+			lines[#lines + 1] = "/targetenemy " .. Compiler.Merge("", guard and (guard .. ",exists") or "exists")
+			lines[#lines + 1] = "/targetlasttarget [noexists]"
+		end
 		-- off-GCD lines come after every gate, since clearing the target stops auto-attack, and that drops a queued
 		-- next-swing attack like Heroic Strike
 		addGated(early, earlyGates)

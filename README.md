@@ -30,6 +30,8 @@ in game and a button that shows what the next press casts.
 - **Sequences and Steps:** `/castsequence` blocks, and Steps blocks that run one line per press. A sequence
   can be **Once per Reset**: it casts each spell once (a debuff, a mark), then waits until a new target or the
   next fight.
+- **Next Enemy:** with Smart Picks, an action that targets another enemy once the spells above it have nothing left
+  to do on this one, for keeping debuffs on several enemies.
 - **Rotation Button:** a large on-screen button showing the likely next spell, the mode and the key. You can
   click it like the key, and resize or move it. A green dot lights on it and on the minimap button while presses
   keep coming, from the key, clicks or a mouse macro, and goes out a second after the last one, so a repeating
@@ -189,6 +191,16 @@ takes over on packs and steps aside on single targets.
 For a whole different list, add a second mode on the **Modes** tab and fill it on the Actions tab (pick the mode
 from the dropdown at the top). Then choose how to switch: a **Mode Key** you press, or a **Condition Rule** that
 follows a form, stance or modifier key, like `[mod:shift] 2; 1` for mode 2 while Shift is held.
+
+To keep debuffs on several enemies, give each one a trigger like `[nodebuff:Corruption]`, then pick **Next Enemy** in
+the dropdown beside the Add box and add it at the end of the list. Once they're all on your target, the next press
+targets another enemy and starts over. It needs Smart Picks, and a few things decide when it switches:
+
+- A spell above it with no trigger is never done, so leave out a filler, or the filler casts instead of switching.
+- It stays while a missing debuff only waits for mana, runes or you to stand still.
+- It picks a target the way Tab does, so it can choose an enemy you haven't pulled. Give it the trigger `[enemies>=2]`
+  to switch only while you're fighting more than one, or `[without:Corruption>=1]` to switch only while one of
+  them is missing it.
 
 ### 5. Bind It and Test
 

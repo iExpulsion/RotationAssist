@@ -7,7 +7,7 @@ local RA = NS.RA
 -- Fields are key=value;... with URL-style escapes, base-36 numbers, and a spell ID written #id so it can't be
 -- read as a spell name: n= name, c= classes, o= options that are on, w= switch (t:spell or r:rule), x= notes,
 -- then m= a mode's label followed by that mode's a= actions in order:
---   s:spell:when:trigger:flags   q:spell.spell:reset:when:flags   p:line.line   k:text:flags
+--   s:spell:when:trigger:flags   q:spell.spell:reset:when:flags   p:line.line   k:text:flags   e:trigger
 -- Flags: g off the global cooldown, o once per reset, m cast while moving, p keeps its place (a trigger only gates).
 local Codec = {}
 RA.Codec = Codec
@@ -85,6 +85,7 @@ local writers = {
 	sequence = function(a) return { "q", listOut(a.spells, spellOut), esc(a.reset), esc(a.when), flags(a) } end,
 	steps = function(a) return { "p", listOut(a.steps, esc) } end,
 	macro = function(a) return { "k", esc(a.text), flags(a) } end,
+	next = function(a) return { "e", esc(a.trigger) } end,
 }
 
 function Codec.Encode(rotation)
@@ -169,6 +170,7 @@ local readers = {
 		return { kind = "steps", steps = steps }
 	end,
 	k = function(p) return readFlags({ kind = "macro", text = unesc(p[2] or "") }, p[3]) end,
+	e = function(p) return { kind = "next", trigger = unesc(p[2] or "") } end,
 }
 
 local function readSwitch(v)
