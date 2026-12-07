@@ -1,5 +1,13 @@
 # Changelog
 
+## 1.11.1
+
+### Smart Picks
+
+- **Heroic Strike and Cleave:** while Heroic Strike, Cleave, Maul or Raptor Strike waits for your next swing, presses
+  no longer drop and retake your target, which could send you back to the login screen after a few presses. Until
+  the swing lands, a press casts the first ready spell in your list.
+
 ## 1.11.0
 
 ### Next Enemy
