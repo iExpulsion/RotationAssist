@@ -61,6 +61,18 @@ local function mustClear(cast, pickIndex)
 	return clear
 end
 
+-- Heroic Strike, Cleave, Maul and Raptor Strike wait for the next swing. Clearing the target stops the attack and
+-- drops the queued swing on the server, and a press's burst of clears with one queued has disconnected players.
+Smart.NEXT_SWING = { 78, 845, 6807, 2973 }
+
+local function swingQueued()
+	for _, id in ipairs(Smart.NEXT_SWING) do
+		local name = GetSpellInfo(id)
+		if name and IsCurrentSpell(name) then return true end
+	end
+	return false
+end
+
 -- Which lines' gates clear the target, reused from press to press.
 local clears, NONE = {}, {}
 
@@ -87,8 +99,10 @@ local function pick()
 		switchedAt = GetTime()
 		Smart.next = cast.index
 	end
+	-- with a swing queued, the press runs as a plain list until it lands
+	local swinging = swingQueued()
 	for _, other in ipairs(casts) do
-		if other.kind == "next" then
+		if swinging or other.kind == "next" then
 			clears[other.index] = nil
 		elseif other.offGcd then
 			-- its line runs after every gate; a ready one whose trigger isn't met must not cast, and clearing the target
