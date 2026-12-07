@@ -1,5 +1,14 @@
 # Changelog
 
+## 1.11.2
+
+### Smart Picks
+
+- **Fewer Target Changes:** with Hold Presses During the Global Cooldown off, a press during the global cooldown, or
+  one with nothing ready to cast, no longer drops and retakes your target for every spell in your list. Pressing fast,
+  that could send you back to the login screen, most often as a Warrior low on rage with Heroic Strike or Cleave in the
+  rotation.
+
 ## 1.11.1
 
 ### Smart Picks
