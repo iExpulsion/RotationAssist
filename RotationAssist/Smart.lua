@@ -87,7 +87,8 @@ local function pick()
 	local cast = RA.RotationButton.Predict(targeted and casts or castsOnUnits(casts))
 	-- with the hold on, nothing is tried during the global cooldown: the cast could only fail, and a failed cast
 	-- plays the spell's fizzle sound on every press
-	local waiting = RA:HoldsDuringGcd() and RA.RotationButton.OnGlobalCooldown(casts)
+	local onGcd = RA.RotationButton.OnGlobalCooldown(casts)
+	local waiting = RA:HoldsDuringGcd() and onGcd
 	if not InCombatLockdown() then fillSolo(not targeted and not waiting and cast and cast.index) end
 	for k in pairs(clears) do clears[k] = nil end
 	local refused, T = RA.RotationButton.Refused, RA.Triggers
@@ -111,13 +112,20 @@ local function pick()
 			clears[other.index] = unmet and other.unit == nil and not RA.RotationButton.FailsQuietly(other)
 		elseif waiting then
 			clears[other.index] = true
+		elseif onGcd then
+			-- with the hold off, nothing can cast during the global cooldown either, and the first GCD line to fail only
+			-- stops the GCD lines, so off-GCD lines still run: clearing for every line above the pick, twenty target
+			-- changes a press, disconnected a Warrior
+			clears[other.index] = nil
+		elseif cast == nil then
+			-- with no pick the press runs as a plain list, and only a ready spell whose trigger isn't met is held back.
+			-- Lines that will fail anyway keep the target: out of rage, every line was gated, and twenty target changes
+			-- in one press (each stopping and restarting auto-attack) disconnected a Warrior.
+			local unmet = other.kind == "spell" and T.Has(other.trigger) and not T.Holds(other.trigger)
+			clears[other.index] = unmet and RA.RotationButton.LooksReady(other)
 		elseif other ~= cast then
-			-- with no pick the press runs as a plain list, but a spell the game just refused would end it again and
-			-- a spell whose trigger isn't met mustn't cast, so both are still held back
-			local spell = other.kind == "spell"
-			local held = spell and refused(other)
-			local unmet = spell and T.Has(other.trigger) and not T.Holds(other.trigger)
-			clears[other.index] = held or (cast == nil and unmet) or (cast ~= nil and mustClear(other, place))
+			-- a spell the game just refused would end the press again, so it's held back
+			clears[other.index] = (other.kind == "spell" and refused(other)) or mustClear(other, place)
 		end
 	end
 	return cast and cast.index, clears
