@@ -68,6 +68,8 @@ local TRIGGER_GUIDE = {
 	{ "[without:X>=1]", "those enemies missing your X, for spreading it" },
 	"#Combining",
 	"Compare with < <= > >= or =. Commas mean and; separate brackets mean or: [a][b].",
+	"#Forms and Stances",
+	"Your form, stance or presence goes in the line's Conditions, not here: [form:2] or [noform:2].",
 }
 
 local PLACES = {
