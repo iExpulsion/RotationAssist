@@ -1,5 +1,12 @@
 # Changelog
 
+## 1.11.3
+
+### Triggers
+
+- **Forms and Stances:** the tooltip on a trigger's **Edit as Text** box now says that forms, stances and presences go
+  in the line's Conditions, like `[form:2]` or `[noform:2]`, since triggers can't check them.
+
 ## 1.11.2
 
 ### Smart Picks
