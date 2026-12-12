@@ -35,15 +35,35 @@ local COMPARE = {
 	["="] = function(a, b) return a == b end,
 }
 
+-- A cast the server hasn't answered yet has no aura to see, so with lag a mashed key picked it again over its own
+-- buff (Battle Shout at 300 ms, 2026-12-11). From the cast going out, and again from the server's answer, until
+-- twice the lag later, its aura counts as fresh and the cast as done, matched by name; an interrupt ends that.
+Triggers.FLIGHT_MARGIN, Triggers.FLIGHT_MAX = 0.2, 1.5
+local flightEnds, flightOn = {}, {}
+local FLIES = { buff = true, debuff = true, anydebuff = true, cast = true }
+
+local function flightWindow()
+	local _, _, latency = GetNetStats()
+	return math.min(Triggers.FLIGHT_MAX, Triggers.FLIGHT_MARGIN + 2 * (latency or 0) / 1000)
+end
+
+-- buff terms don't care whom it was cast on; debuff and cast terms need it on the current target
+local function inFlight(kind, key, now)
+	local ends = FLIES[kind] and flightEnds[key]
+	return ends ~= nil and ends > now and (kind == "buff" or flightOn[key] == (UnitGUID("target") or ""))
+end
+
 -- The aura on the unit (the player's own when it's a debuff) and its seconds left; permanent auras never run out.
 -- For cast terms it's whether the player cast it on the current target, and how many seconds ago.
 local casts = {}
 local function aura(kind, name)
 	local present, left
-	if kind == "cast" then
-		local key = lower[name]
+	local key, now = lower[name], GetTime()
+	if inFlight(kind, key, now) then
+		present, left = true, kind == "cast" and 0 or math.huge
+	elseif kind == "cast" then
 		local at = casts[key] and casts[key][UnitGUID("target") or ""]
-		present, left = at ~= nil, at and (GetTime() - at)
+		present, left = at ~= nil, at and (now - at)
 	else
 		local unit, filter = "player", "HELPFUL"
 		if kind == "debuff" then unit, filter = "target", "HARMFUL|PLAYER" end
@@ -51,7 +71,7 @@ local function aura(kind, name)
 		if kind == "selfdebuff" then filter = "HARMFUL" end
 		local found, _, expires = findAura(unit, name, filter)
 		present = found ~= nil
-		if found then left = (expires and expires > 0) and (expires - GetTime()) or math.huge end
+		if found then left = (expires and expires > 0) and (expires - now) or math.huge end
 	end
 	return present, left
 end
@@ -71,15 +91,24 @@ end
 
 -- the target when the cast lands; Smart Picks has put it back by then
 local tracker = CreateFrame("Frame")
+tracker:RegisterEvent("UNIT_SPELLCAST_SENT")
 tracker:RegisterEvent("UNIT_SPELLCAST_SUCCEEDED")
+tracker:RegisterEvent("UNIT_SPELLCAST_INTERRUPTED")
 tracker:RegisterEvent("PLAYER_REGEN_ENABLED")
+-- a failed cast doesn't end the flight: a later press's attempt failing on the global cooldown would end it too early
 tracker:SetScript("OnEvent", function(_, event, unit, spell)
-	-- this fires for every unit's casts, so the target is only looked up for the player's
-	local guid = event ~= "PLAYER_REGEN_ENABLED" and unit == "player" and spell and UnitGUID("target")
+	local mine = event ~= "PLAYER_REGEN_ENABLED" and unit == "player" and spell ~= nil
+	local key = mine and lower[spell]
 	if event == "PLAYER_REGEN_ENABLED" then
 		casts = {}
-	elseif guid then
-		local key = lower[spell]
+	elseif mine and event == "UNIT_SPELLCAST_INTERRUPTED" then
+		flightEnds[key] = nil
+	elseif mine then
+		flightEnds[key], flightOn[key] = GetTime() + flightWindow(), UnitGUID("target") or ""
+	end
+	-- this fires for every unit's casts, so the target is only looked up for the player's
+	local guid = mine and event == "UNIT_SPELLCAST_SUCCEEDED" and UnitGUID("target")
+	if guid then
 		casts[key] = casts[key] or {}
 		casts[key][guid] = GetTime()
 	end
