@@ -1,5 +1,13 @@
 # Changelog
 
+## 1.11.4
+
+### Triggers
+
+- **High Ping:** pressing the rotation key quickly no longer casts a spell again before the server has answered the
+  last cast. A spell you just cast now counts as up for a moment based on your ping, so a trigger like
+  `[nobuff:X]` or `[nodebuff:X]` waits for the buff or debuff to show instead of casting it twice.
+
 ## 1.11.3
 
 ### Triggers
