@@ -590,6 +590,11 @@ local function createSettings(f, edge)
 	local top = PAD + CONTROL_H + GAP
 	pane.keys = RA.KeysEditor.Create(pane, Window.BODY_W, H - TITLE_H - top - FOOTER_H - PAD)
 	pane.keys:SetPoint("TOPLEFT", PAD, -top)
+	-- the macro flags status sits on the title's line, at the right, as tall as the title so it's centered on it
+	local status, titleSize = pane.keys.flags, select(2, title:GetFont())
+	status:ClearAllPoints()
+	status:SetPoint("TOPRIGHT", pane, "TOPRIGHT", -PAD, -PAD)
+	status:SetHeight(math.ceil(titleSize or 14))
 	local footer = CreateFrame("Frame", nil, pane)
 	footer:SetPoint("BOTTOMLEFT")
 	footer:SetPoint("BOTTOMRIGHT")

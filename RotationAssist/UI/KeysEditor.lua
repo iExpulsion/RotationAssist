@@ -62,7 +62,8 @@ function Editor.Create(parent, width, height)
 	local keys = W.Heading(f, "Keys on This Character")
 	keys:SetPoint("TOPLEFT", 0, 0)
 
-	-- a green status while macro flags are found, its tooltip saying what they change
+	-- a green status while macro flags are found, its tooltip saying what they change; the window moves it onto the
+	-- Settings title's line
 	f.flags = CreateFrame("Frame", nil, f)
 	f.flags:SetPoint("TOPRIGHT", 0, 0)
 	f.flags:SetHeight(14)
