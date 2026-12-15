@@ -196,17 +196,54 @@ local function unfinished(casts, nextEnemy)
 	return false
 end
 
+-- Wait for It: a spell whose conditions and trigger are met and that is short only on runes or power. Lines that
+-- need the same runes or power are held back until it casts, so they can't keep taking what it waits for. Nothing
+-- waits for a spell on cooldown, out of range or just refused.
+local function waitsForResources(cast)
+	local T = RA.Triggers
+	local usable, noPower = IsUsableSpell(cast.name)
+	return cast.kind == "spell" and cast.wait and not cast.offGcd and T.Has(cast.trigger) and T.Holds(cast.trigger)
+		and condOk(cast) and offCooldown(cast) and not outOfRange(cast) and not refused(cast)
+		and (noPower or (usable and not RA.Runes.Enough(cast.name)))
+end
+
+local function findWaiter(casts)
+	for _, cast in ipairs(casts) do
+		if waitsForResources(cast) then return cast end
+	end
+	return nil
+end
+
+-- Whether the waiting spell holds this line back: another GCD spell needing a rune kind it waits for, or, when it's
+-- short on power, the same kind of power.
+function RB.HeldBack(cast)
+	local waiter = RB.waiter
+	local held = false
+	if waiter and cast ~= waiter and cast.kind == "spell" and not cast.offGcd then
+		local _, _, _, waiterCost, _, waiterPower = GetSpellInfo(waiter.name)
+		local _, _, _, cost, _, power = GetSpellInfo(cast.name)
+		local _, noPower = IsUsableSpell(waiter.name)
+		local samePower = noPower and (waiterCost or 0) > 0 and (cost or 0) > 0 and power == waiterPower
+		held = samePower or (not RA.Runes.Enough(waiter.name) and RA.Runes.Shared(waiter.name, cast.name))
+	end
+	return held
+end
+
 -- The spell to suggest next, and whether a trigger picked it. A ready spell whose trigger is met comes first,
 -- wherever it is in the list. Otherwise it's the first ready GCD spell without a trigger, or with a met one that
 -- keeps its place (a spell with a trigger is only suggested while it's met). A Sequence or Steps block stops that search, since which spell it casts isn't
 -- known; a once-per-reset Sequence is passed over, since most presses find it already done. Next Enemy is picked once
 -- the search reaches it and the target has nothing left to wait for.
+-- With a spell waiting for its resources, the lines it holds back are passed over too; RB.waiter is that spell.
 function RB.Predict(casts)
 	casts = casts or {}
 	local T = RA.Triggers
+	RB.waiter = RA:WaitAllowed() and findWaiter(casts) or nil
 	for _, cast in ipairs(casts) do
 		local spell = cast.kind == "spell" and not cast.offGcd and not cast.keep
-		if spell and T.Has(cast.trigger) and T.Holds(cast.trigger) and looksReady(cast) then return cast, true end
+		if spell and T.Has(cast.trigger) and T.Holds(cast.trigger) and looksReady(cast) and not RB.HeldBack(cast) then
+			return cast, true
+		end
 	end
 	for _, cast in ipairs(casts) do
 		if not cast.offGcd and not cast.once then
@@ -214,7 +251,7 @@ function RB.Predict(casts)
 			if cast.kind ~= "spell" and not switch then return cast, false end
 			local open = not T.Has(cast.trigger) or ((cast.keep or switch) and T.Holds(cast.trigger))
 			local ready = open and (switch and not unfinished(casts, cast) or not switch and looksReady(cast))
-			if ready then return cast, false end
+			if ready and not RB.HeldBack(cast) then return cast, false end
 		end
 	end
 	return nil, false
@@ -238,6 +275,9 @@ local function update()
 	else
 		exec.glow:Hide()
 	end
+	-- with nothing else to cast, a spell waiting for its runes or power shows, grayed, so the hold is visible
+	local idle = upcoming == nil
+	upcoming = upcoming or RB.waiter
 	local icon = RA.Spells.QUESTION
 	if upcoming and upcoming.kind == "spell" then
 		icon = RA.Spells.Icon(upcoming.name)
@@ -245,7 +285,6 @@ local function update()
 		icon = RA.Rotation.ActionIcon(RA.Engine.rotation.modes[RA.Engine.ModeIndex()].actions[upcoming.index])
 	end
 	-- this runs ten times a second, so each part is only set when it changes
-	local idle = upcoming == nil
 	if icon ~= exec.shownIcon or idle ~= exec.shownIdle then
 		exec.shownIcon, exec.shownIdle = icon, idle
 		exec.icon:SetTexture(icon)

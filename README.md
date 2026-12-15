@@ -164,7 +164,11 @@ skipped. A spell with no trigger is always a candidate. The pane under the trigg
 ahead of. To keep a spell where it is in the list and only use the trigger to allow it, set **When Met** to
 **Stay in Place**: Slam with `[buff:Slam!]` then waits below Bloodthirst and Whirlwind instead of going first
 whenever the proc is up, and a Sunder Armor that stacks with `[debuffstacks:Sunder Armor<5]` only fills the gaps
-between them. Some more you can use:
+between them. For a big spell you save up for, set **When Met** to **Wait for It**: it jumps ahead like the default,
+and while it's short only on runes or power, the other lines that need the same runes or power wait too, so they
+can't spend them first. Death and Decay waits for one of each rune while Death Strike and Blood Strike hold off, and
+an Execute waits for its rage while lines that cost no rage keep going. Nothing waits for a spell on cooldown or out
+of range. Some more you can use:
 
 - `[nodebuff:X<3]`: your debuff is missing or has under 3 seconds left, to refresh before it falls off
 - `[nobuff:X]`: a self-buff is missing

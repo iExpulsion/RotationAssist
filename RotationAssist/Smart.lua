@@ -89,7 +89,7 @@ local function opens(other, cast, place, waiting)
 		allowed = Smart.next == other.index
 	elseif other.offGcd then
 		allowed = not unmet
-	elseif waiting then
+	elseif waiting or RA.RotationButton.HeldBack(other) then
 		allowed = false
 	elseif cast == nil or other.index > place then
 		allowed = not unmet and not (other.kind == "spell" and RA.RotationButton.Refused(other))
@@ -146,6 +146,9 @@ local function pick()
 			-- stops the GCD lines, so off-GCD lines still run: clearing for every line above the pick, twenty target
 			-- changes a press, disconnected a Warrior
 			clears[other.index] = nil
+		elseif RA.RotationButton.HeldBack(other) then
+			-- a spell waiting for its runes or power holds back the lines that would take them
+			clears[other.index] = true
 		elseif swinging or cast == nil then
 			-- with no pick the press runs as a plain list, and only a ready spell whose trigger isn't met is held back.
 			-- Lines that will fail anyway keep the target: out of rage, every line was gated, and twenty target changes

@@ -115,6 +115,21 @@ Settings page shows a green "Macro Flags Found" status. If your players get flag
 if RotationAssist.SetMacroFlagsName then RotationAssist:SetMacroFlagsName("Your Tool's Name") end
 ```
 
+### When Target Clears Can Disconnect
+
+```lua
+if RotationAssist.SetWaitNeedsFlags then RotationAssist:SetWaitNeedsFlags(true) end
+if RotationAssist.SetClearWarning then
+    RotationAssist:SetClearWarning("Can disconnect you without Your Tool's Name.")
+end
+```
+
+Without macro flags, Smart Picks skips lines by clearing the target, and Wait for It clears it once for every line
+it holds back. On a server that disconnects players for bursts of target changes, `SetWaitNeedsFlags(true)` makes
+Wait for It work like Jump Ahead until the client has flags, and `SetClearWarning` puts a short warning (one line,
+about 50 characters) under Smart Picks and under Hold Presses During the Global Cooldown while it's on. Both
+show only without flags.
+
 ## Testing
 
 Load the game with both addons, open `/rota`, and check:

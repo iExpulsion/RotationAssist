@@ -4,7 +4,7 @@ local RA = NS.RA
 -- Rotations: one or more modes, each an ordered list of actions the button tries top to bottom.
 --
 -- rotation = { name, classes, modes = { { label, actions } }, switch, options, notes }
--- action   = { kind = "spell", spell, when, offGcd, moving, keep, trigger }   (trigger: see Triggers.lua; steers the suggestion and Smart Picks; keep: it only gates)
+-- action   = { kind = "spell", spell, when, offGcd, moving, keep, wait, trigger }   (trigger: see Triggers.lua; steers the suggestion and Smart Picks; keep: it only gates; wait: while met and short on runes or power, lines needing them wait)
 --          | { kind = "sequence", spells = { ... }, reset, when, once }   (once: stop after the last spell until reset)
 --          | { kind = "steps", steps = { "line", ... } }
 --          | { kind = "macro", text, offGcd }

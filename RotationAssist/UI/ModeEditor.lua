@@ -33,7 +33,7 @@ local OPTIONS = {
 	{ key = "pet", label = "Send the Pet to Attack", note = "At your target.", tip = "Each press sends your pet at your target." },
 	{ key = "channels", label = "Don't Interrupt Channels", note = "Mashing can't cut a channel short.", tip = "Presses do nothing while you channel, so mashing can't cut it short." },
 	{ key = "cycle", label = "One Spell per Press", note = "One GCD spell a press, top ones most often.", tip = "Each press tries one spell on the global cooldown in priority order (1, 1 2, 1 2 3...), so the top ones come up most. For lists a plain macro stalls on." },
-	{ key = "smart", label = "Smart Picks", note = "Skips what isn't ready; a met trigger goes first.", tip = "Each press casts the spell the Rotation Button shows. Needs an enemy target, so it doesn't suit healing; target frames may flicker while you mash. Overrides One Spell per Press." },
+	{ key = "smart", label = "Smart Picks", note = "Skips what isn't ready; a met trigger goes first.", tip = "Each press casts the spell the Rotation Button shows. Needs an enemy target, so it doesn't suit healing. Without macro flags it skips lines by clearing your target, so target frames may flicker while you mash. Overrides One Spell per Press." },
 }
 
 local function edit(fn)
@@ -229,6 +229,9 @@ function Editor.Render(rotation)
 		t:ClearAllPoints()
 		t:SetPoint("TOPLEFT", frame.pressHeading, "BOTTOMLEFT", 0, -(4 + (i - 1) * OPTION_H))
 		t:SetChecked(options[key])
+		-- Smart Picks clears the target to skip lines unless the client has macro flags; a server module can warn
+		local warning = key == "smart" and RA:ClearWarning()
+		t.note:SetText(warning and S.Hex(C.warn, warning) or OPTIONS[i].note)
 		-- Smart Picks replaces One Spell per Press, so that one is grayed out while it's on
 		t:SetEnabled(not (key == "cycle" and options.smart))
 	end

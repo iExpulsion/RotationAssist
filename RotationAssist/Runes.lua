@@ -34,6 +34,16 @@ function RA:AddRuneCosts(costs)
 	end
 end
 
+-- Whether two spells cost a rune of the same kind, so one casting can take a rune the other waits for.
+function Runes.Shared(a, b)
+	local costA, costB = Runes.COSTS[a], Runes.COSTS[b]
+	local shared = false
+	if costA and costB then
+		for kind in pairs(costA) do shared = shared or costB[kind] ~= nil end
+	end
+	return shared
+end
+
 -- Ready runes by kind, reused: the button asks several times a second.
 local ready = {}
 

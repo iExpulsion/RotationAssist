@@ -38,6 +38,28 @@ function RA:HasMacroFlags()
 	return type(SetMacroFlag) == "function"
 end
 
+local waitNeedsFlags, clearWarning = false, nil
+
+-- For servers that disconnect players for bursts of target changes: Wait for It holds lines back only with macro
+-- flags, and acts like Jump Ahead without them.
+function RA:SetWaitNeedsFlags(on)
+	waitNeedsFlags = on and true or false
+end
+
+function RA:WaitAllowed()
+	return not waitNeedsFlags or RA:HasMacroFlags()
+end
+
+-- For the same servers: a warning shown beside settings that clear the target while the client has no macro flags.
+function RA:SetClearWarning(text)
+	clearWarning = text
+end
+
+-- The warning to show now, or nil: only without macro flags, and only when a module set one.
+function RA:ClearWarning()
+	return not RA:HasMacroFlags() and clearWarning or nil
+end
+
 local macroFlagsName = "Macro Flags"
 
 -- What the Settings page calls macro flags when it finds them, such as the name of what provides them.

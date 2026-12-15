@@ -122,6 +122,10 @@ function Editor.Create(parent, width, height)
 	f.gcdHold = W.Toggle(f, "Hold Presses During the Global Cooldown", Editor.HoldTip(),
 		function(on) RA.db.gcdHold = on and true or false RA.Window.Render() end)
 	f.gcdHold:SetPoint("TOPLEFT", f.quiet, "BOTTOMLEFT", 0, -4)
+	f.holdWarning = S.Text(f, "small", C.warn)
+	f.holdWarning:SetPoint("TOPLEFT", f.gcdHold, "BOTTOMLEFT", S.CHECK_H + GAP, 2)
+	f.holdWarning:SetWidth(width - S.CHECK_H - GAP)
+	f.holdWarning:SetJustifyH("LEFT")
 	return f
 end
 
@@ -139,6 +143,10 @@ function Editor.Render()
 	frame.quiet:SetChecked(RA.db.quiet)
 	frame.gcdHold:SetChecked(RA:HoldsDuringGcd())
 	frame.gcdHold:SetTooltip(Editor.HoldTip())
+	-- on, the hold clears the target for every line during the global cooldown unless the client has macro flags
+	local holdWarning = RA:HoldsDuringGcd() and RA:ClearWarning()
+	frame.holdWarning:SetText(holdWarning or "")
+	if holdWarning then frame.holdWarning:Show() else frame.holdWarning:Hide() end
 	local flagsLabel = RA:MacroFlagsName() .. " Found"
 	if RA:HasMacroFlags() and frame.flags.text:GetText() ~= flagsLabel then
 		frame.flags.text:SetText(flagsLabel)

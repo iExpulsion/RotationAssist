@@ -77,8 +77,14 @@ local PLACES = {
 		tooltip = "While the trigger is met, the spell is tried before everything else. For procs and short windows." },
 	{ value = "keep", text = "Stay in Place", label = "When Met: Stay in Place",
 		tooltip = "The trigger only allows the spell; it waits its turn in the list. For fillers." },
+	{ value = "wait", text = "Wait for It", label = "When Met: Wait for It",
+		tooltip = "Like Jump Ahead, and while it's short only on runes or power, other lines that need the same runes or power wait too, so they can't use them up first. For big spells you save up for." },
 }
-local PLACE_MENU = { { heading = "When Met" }, PLACES[1], PLACES[2] }
+local PLACE_MENU = { { heading = "When Met" }, PLACES[1], PLACES[2], PLACES[3] }
+
+local function placeIndex(action)
+	return action.wait and 3 or action.keep and 2 or 1
+end
 
 -- Names of what a spell with a met trigger goes ahead of: the actions above it the pick would otherwise try first
 -- (spells with no trigger or that stay in place, Sequence and Steps blocks, and Next Enemy). Off-GCD spells and once-per-reset
@@ -324,7 +330,10 @@ local function createDetail(parent, width, height)
 	d.smartOff.text:SetWordWrap(false)
 	d.smartOff.text:SetText("Smart Picks Is Off, So Presses Ignore This")
 	d.place = S.Dropdown(d, 200, function(value)
-		edit(function(a) a.keep = value == "keep" or nil end)
+		edit(function(a)
+			a.keep = value == "keep" or nil
+			a.wait = value == "wait" or nil
+		end)
 	end)
 	d.place:SetOptions(PLACE_MENU)
 	d.optionsHead = section(d, inner, "Options")
@@ -1093,6 +1102,7 @@ local function subText(action)
 	if action.kind == "sequence" and action.once then parts[#parts + 1] = "Once" end
 	if (action.kind == "spell" or action.kind == "next") and RA.Triggers.Has(action.trigger) then parts[#parts + 1] = "Trigger " .. RA.Spells.Trim(action.trigger) end
 	if action.kind == "spell" and action.keep then parts[#parts + 1] = "Stays in Place" end
+	if action.kind == "spell" and action.wait then parts[#parts + 1] = "Waits for It" end
 	if action.offGcd then parts[#parts + 1] = "Off-GCD" end
 	if action.kind == "spell" and action.moving then parts[#parts + 1] = "While Moving" end
 	return #parts > 0 and table.concat(parts, "  ") or nil
@@ -1127,13 +1137,16 @@ local function renderDetail(rotation, state, compiled)
 		d.readback.full = triggered and (RA.Triggers.Describe(action.trigger, false, paintName) or RA.Spells.Trim(action.trigger)) or nil
 		d.editTrigger.label:SetText(triggered and "Edit" or "Add")
 		d.editWhen.label:SetText(RA.Spells.Trim(action.when) ~= "" and "Edit" or "Add")
-		d.place:SetText(PLACES[action.keep and 2 or 1].label)
+		d.place:SetText(PLACES[placeIndex(action)].label)
 		local jumps = Editor.JumpsAhead(mode.actions, state.action)
 		-- the names of the actions it goes ahead of, colored like the readbacks' names
 		for i, name in ipairs(jumps) do jumps[i] = S.Hex(C.accent, name) end
-		d.jumps:SetText(action.keep and "While met, it's tried in its place in the list."
+		local ahead = action.keep and "While met, it's tried in its place in the list."
 			or #jumps == 0 and "While met, it's tried first."
-			or ("While met, it goes ahead of %s."):format(Editor.NameList(jumps)))
+			or ("While met, it goes ahead of %s."):format(Editor.NameList(jumps))
+		d.jumps:SetText(not action.wait and ahead
+			or not RA:WaitAllowed() and (ahead .. " " .. S.Hex(C.warn, ("Holding other lines needs %s, so for now it works like Jump Ahead."):format(RA:MacroFlagsName())))
+			or (ahead .. " Short on runes or power, lines that need them wait for it."))
 		d.title:SetText(RA.Rotation.ActionText(action))
 		local status = compiled.status[state.action]
 		local kindText = ({ spell = "Spell", sequence = "Sequence", steps = "Steps", macro = "Macro", next = "Action" })[action.kind]
