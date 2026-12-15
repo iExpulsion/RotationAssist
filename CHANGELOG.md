@@ -1,5 +1,13 @@
 # Changelog
 
+## 1.11.5
+
+### Smart Picks
+
+- **Triggers With Heroic Strike Queued:** while Heroic Strike, Cleave, Maul or Raptor Strike waits for your next
+  swing, a spell whose trigger isn't met no longer casts. Before, those presses ignored triggers, so a spell at the
+  top of your list, like a shout with `[nobuff:X]`, could cast again with its buff already up.
+
 ## 1.11.4
 
 ### Triggers
