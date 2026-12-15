@@ -61,6 +61,24 @@ function Editor.Create(parent, width, height)
 
 	local keys = W.Heading(f, "Keys on This Character")
 	keys:SetPoint("TOPLEFT", 0, 0)
+
+	-- a green status while macro flags are found, its tooltip saying what they change
+	f.flags = CreateFrame("Frame", nil, f)
+	f.flags:SetPoint("TOPRIGHT", 0, 0)
+	f.flags:SetHeight(14)
+	f.flags:EnableMouse(true)
+	f.flags.text = S.Text(f.flags, "small", C.good)
+	f.flags.text:SetPoint("RIGHT", 0, 0)
+	f.flags.dot = S.Solid(f.flags, "ARTWORK", C.good)
+	f.flags.dot:SetSize(8, 8)
+	f.flags.dot:SetPoint("RIGHT", f.flags.text, "LEFT", -GAP, 0)
+	f.flags:SetScript("OnEnter", function(self)
+		GameTooltip:SetOwner(self, "ANCHOR_BOTTOMLEFT")
+		GameTooltip:SetText(self.text:GetText())
+		GameTooltip:AddLine(RA.FLAGS_CHANGES, 1, 1, 1, true)
+		GameTooltip:Show()
+	end)
+	f.flags:SetScript("OnLeave", function() GameTooltip:Hide() end)
 	f.rows = {}
 	for i, def in ipairs(KEYS) do
 		local row = keyRow(f, def)
@@ -121,6 +139,12 @@ function Editor.Render()
 	frame.quiet:SetChecked(RA.db.quiet)
 	frame.gcdHold:SetChecked(RA:HoldsDuringGcd())
 	frame.gcdHold:SetTooltip(Editor.HoldTip())
+	local flagsLabel = RA:MacroFlagsName() .. " Found"
+	if RA:HasMacroFlags() and frame.flags.text:GetText() ~= flagsLabel then
+		frame.flags.text:SetText(flagsLabel)
+		frame.flags:SetWidth(frame.flags.text:GetStringWidth() + 8 + GAP)
+	end
+	if RA:HasMacroFlags() then frame.flags:Show() else frame.flags:Hide() end
 	local summary
 	if capturing then
 		summary = S.Hex(C.accent, "Press a Key, or Esc to Cancel")

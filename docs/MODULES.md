@@ -93,14 +93,27 @@ the ones in this list until there's at least one. The stock Rogue and Druid fini
 ### Holding Presses During the Global Cooldown
 
 ```lua
-if RotationAssist.SetGcdHoldDefault then RotationAssist:SetGcdHoldDefault(false) end
+if RotationAssist.SetGcdHoldDefault and type(SetMacroFlag) ~= "function" then
+    RotationAssist:SetGcdHoldDefault(false)
+end
 ```
 
 With Smart Picks, presses during the global cooldown normally try nothing, so failed casts don't play their fizzle
-sound. Rotation Assist does that by clearing and restoring the target around every line, many times a second
-while a player mashes. If your server disconnects players for that, turn it off by default here; the fizzle sounds
-come back. A player who picks a setting in Settings or with `/rota hold` keeps their choice. The check keeps the
-module working with Rotation Assist versions from before this hook.
+sound. Without macro flags, Rotation Assist does that by clearing and restoring the target around every line, many
+times a second while a player mashes. If your server disconnects players for that, turn it off by default here; the
+fizzle sounds come back. With macro flags (below) the hold changes no target, so leave the default alone there. A
+player who picks a setting in Settings or with `/rota hold` keeps their choice. The check keeps the module working
+with Rotation Assist versions from before this hook.
+
+### Macro Flags
+
+A client can offer macro flags: a global `SetMacroFlag(n, on)` and a `[flag:n]` macro condition. When
+`SetMacroFlag` exists, Smart Picks gates each line with its own flag instead of clearing the target, and the
+Settings page shows a green "Macro Flags Found" status. If your players get flags from a named tool, name it there:
+
+```lua
+if RotationAssist.SetMacroFlagsName then RotationAssist:SetMacroFlagsName("Your Tool's Name") end
+```
 
 ## Testing
 
