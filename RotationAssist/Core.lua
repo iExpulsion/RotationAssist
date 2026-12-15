@@ -33,6 +33,11 @@ function RA:SetGcdHoldDefault(on)
 	gcdHoldDefault = on and true or false
 end
 
+-- A client with macro flags: Smart Picks skips lines with [flag:n] (SetMacroFlag) instead of clearing the target.
+function RA:HasMacroFlags()
+	return type(SetMacroFlag) == "function"
+end
+
 -- Smart Picks' hold on presses during the global cooldown: the player's choice, else the default.
 function RA:HoldsDuringGcd()
 	local chosen = RA.db and RA.db.gcdHold
@@ -181,6 +186,27 @@ function RA:Changed()
 	if self.Engine then self.Engine.Request() end
 	if self.Window then self.Window.Refresh() end
 end
+
+RA.FLAGS_NEWS = "Your game supports macro flags, so Smart Picks now skips lines without clearing your target: presses "
+	.. "no longer flicker it or restart your auto attack, and the macro is shorter. Hold Presses During the Global "
+	.. "Cooldown no longer touches your target either. The Preview tab shows the new macro."
+
+-- Says once per account what changes the first time macro flags are found.
+function RA:NoteMacroFlags()
+	local news = RA:HasMacroFlags() and RA.db and not RA.db.flagsNoted
+	if news then
+		RA.db.flagsNoted = true
+		RA:Print(RA.FLAGS_NEWS)
+	end
+	return news
+end
+
+local login = CreateFrame("Frame")
+login:RegisterEvent("PLAYER_LOGIN")
+login:SetScript("OnEvent", function(self)
+	RA:NoteMacroFlags()
+	self:UnregisterEvent("PLAYER_LOGIN")
+end)
 
 local frame = CreateFrame("Frame")
 RA.frame = frame

@@ -17,7 +17,7 @@ Compiler.env = {
 	name = function(spell) return RA.Spells.Name(spell) end,
 	known = function(name) return RA.Spells.Known(name) end,
 	-- a client that offers macro flags: [flag:n] conditions an addon sets with SetMacroFlag(n, on)
-	flags = function() return type(SetMacroFlag) == "function" end,
+	flags = function() return RA:HasMacroFlags() end,
 }
 
 -- Adds a condition to every [group] of a macro condition ("[harm][@focus]" + "nochanneling" ->

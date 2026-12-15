@@ -47,6 +47,13 @@ local function keyRow(parent, def)
 	return row
 end
 
+-- With macro flags the hold shuts lines without touching the target, so the warning about target changes goes.
+function Editor.HoldTip()
+	return RA:HasMacroFlags()
+		and "With Smart Picks, presses during the global cooldown try nothing, so failed casts don't fizzle. Your game supports macro flags, so this never touches your target."
+		or "With Smart Picks, presses during the global cooldown try nothing, so failed casts don't fizzle. It clears and restores your target around each line; some servers disconnect for that, so a server module may turn it off."
+end
+
 function Editor.Create(parent, width, height)
 	local f = CreateFrame("Frame", nil, parent)
 	f:SetSize(width, height)
@@ -94,7 +101,7 @@ function Editor.Create(parent, width, height)
 	f.quiet = W.Toggle(f, "Quiet Errors", "Hides red error text and spoken errors for a moment after each press. Lines fail on purpose, so without this most presses show an error.",
 		function(on) RA.Quiet.Set(on) RA.Window.Render() end)
 	f.quiet:SetPoint("TOPLEFT", errorHeading, "BOTTOMLEFT", 0, -4)
-	f.gcdHold = W.Toggle(f, "Hold Presses During the Global Cooldown", "With Smart Picks, presses during the global cooldown try nothing, so failed casts don't fizzle. It clears and restores your target around each line; some servers disconnect for that, so a server module may turn it off.",
+	f.gcdHold = W.Toggle(f, "Hold Presses During the Global Cooldown", Editor.HoldTip(),
 		function(on) RA.db.gcdHold = on and true or false RA.Window.Render() end)
 	f.gcdHold:SetPoint("TOPLEFT", f.quiet, "BOTTOMLEFT", 0, -4)
 	return f
@@ -113,6 +120,7 @@ function Editor.Render()
 	frame.scale:SetText(("%d%%"):format((db.scale or 1) * 100))
 	frame.quiet:SetChecked(RA.db.quiet)
 	frame.gcdHold:SetChecked(RA:HoldsDuringGcd())
+	frame.gcdHold:SetTooltip(Editor.HoldTip())
 	local summary
 	if capturing then
 		summary = S.Hex(C.accent, "Press a Key, or Esc to Cancel")

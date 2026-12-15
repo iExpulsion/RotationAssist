@@ -11,8 +11,16 @@ local C = S.colors
 
 local frame
 
+Editor.FLAGS_NOTE = "Macro flags: Smart Picks opens each [flag:n] line it may cast, so presses skip the rest without touching your target."
+
 local function previewText(rotation, compiled)
 	local parts = {}
+	local flags = false
+	for _, mode in ipairs(compiled.modes) do flags = flags or mode.flags end
+	if flags then
+		parts[1] = S.Hex(C.muted, Editor.FLAGS_NOTE)
+		parts[2] = ""
+	end
 	for i, mode in ipairs(compiled.modes) do
 		local label = rotation.modes[i].label ~= "" and rotation.modes[i].label or ("Mode " .. i)
 		parts[#parts + 1] = S.Hex(C.heading, ("%d. %s"):format(i, label)) .. "  " ..
@@ -45,6 +53,7 @@ local function previewText(rotation, compiled)
 	for _, w in ipairs(compiled.warnings) do parts[#parts + 1] = S.Hex(C.warn, w) end
 	return table.concat(parts, "\n")
 end
+Editor.Text = previewText
 
 function Editor.Create(parent, width, height)
 	frame = RA.Style.TextArea(parent, "RotationAssistPreview", width, height, { font = "edit", onInput = function()

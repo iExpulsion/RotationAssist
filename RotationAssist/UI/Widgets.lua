@@ -32,6 +32,10 @@ function Widgets.Toggle(parent, label, tooltip, onClick)
 	end)
 	row:SetScript("OnLeave", function() GameTooltip:Hide() end)
 	function row:SetChecked(on) self.check:SetChecked(on) end
+	function row:SetTooltip(text)
+		tooltip = text
+		self.check.tooltipText = text
+	end
 	function row:SetEnabled(on)
 		self.check:SetEnabled(on)
 		self.label:SetTextColor(unpack(on and C.text or C.muted))
