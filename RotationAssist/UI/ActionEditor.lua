@@ -337,10 +337,13 @@ local function createDetail(parent, width, height)
 	end)
 	d.place:SetOptions(PLACE_MENU)
 	d.optionsHead = section(d, inner, "Options")
-	d.jumps = S.Text(d, "small", C.muted)
-	d.jumps:SetWidth(inner)
-	d.jumps:SetHeight(14)
-	d.jumps:SetWordWrap(false)
+	-- what When Met does here, wrapped and as tall as its lines (fitted with the readbacks)
+	d.jumps = CreateFrame("Frame", nil, d)
+	d.jumps:SetSize(inner, 14)
+	d.jumps.text = S.Wrapped(d.jumps, "small", C.muted)
+	d.jumps.text:SetPoint("TOPLEFT")
+	d.jumps.text:SetWidth(inner)
+	d.jumps.text:SetJustifyH("LEFT")
 	d.spellsLabel = label(d, "Spells")
 	d.spells = S.Input(d, "RotationAssistSeqSpells", inner, "Spells, Comma-Separated", 250)
 	d.spells:SetScript("OnEnterPressed", function(self)
@@ -1111,7 +1114,7 @@ end
 -- Sizes the detail pane's readbacks to their wrapped text; true when one changed.
 function Editor.FitReadbacks(d)
 	local changed = false
-	for _, b in ipairs({ d.whenReadback, d.readback }) do
+	for _, b in ipairs({ d.whenReadback, d.readback, d.jumps }) do
 		local height = math.max(14, b.text:Measure())
 		if height ~= b:GetHeight() then
 			b:SetHeight(height)
@@ -1144,7 +1147,7 @@ local function renderDetail(rotation, state, compiled)
 		local ahead = action.keep and "While met, it's tried in its place in the list."
 			or #jumps == 0 and "While met, it's tried first."
 			or ("While met, it goes ahead of %s."):format(Editor.NameList(jumps))
-		d.jumps:SetText(not action.wait and ahead
+		d.jumps.text:SetText(not action.wait and ahead
 			or not RA:WaitAllowed() and (ahead .. " " .. S.Hex(C.warn, ("Holding other lines needs %s, so for now it works like Jump Ahead."):format(RA:MacroFlagsName())))
 			or (ahead .. " Short on runes or power, lines that need them wait for it."))
 		d.title:SetText(RA.Rotation.ActionText(action))
