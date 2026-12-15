@@ -199,12 +199,14 @@ end
 
 -- Wait for It: a spell whose conditions and trigger are met and that is short only on runes or power. Lines that
 -- need the same runes or power are held back until it casts, so they can't keep taking what it waits for. Nothing
--- waits for a spell on cooldown, out of range or just refused.
+-- waits for a spell on cooldown or out of range. A refusal doesn't end the wait: trying it short on runes is refused,
+-- and dropping the wait for that let Death Strike take the runes again (2026-12-15); Smart Picks shuts its line while
+-- it waits instead.
 local function waitsForResources(cast)
 	local T = RA.Triggers
 	local usable, noPower = IsUsableSpell(cast.name)
 	return cast.kind == "spell" and cast.wait and not cast.offGcd and T.Has(cast.trigger) and T.Holds(cast.trigger)
-		and condOk(cast) and offCooldown(cast) and not outOfRange(cast) and not refused(cast)
+		and condOk(cast) and offCooldown(cast) and not outOfRange(cast)
 		and (noPower or (usable and not RA.Runes.Enough(cast.name)))
 end
 
