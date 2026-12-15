@@ -246,7 +246,26 @@ function Compiler.CompileMode(rotation, mode, env, firstStep)
 		if #line > Compiler.MAX_LINE then long = true end
 	end
 	if long then result.warnings[#result.warnings + 1] = ("A Line Is Over %d Characters"):format(Compiler.MAX_LINE) end
+	-- with Smart Picks, a press with no met trigger runs the plain list without the triggered spells, so with only
+	-- triggered spells it can cast nothing
+	if smart and Compiler.NeedsFiller(mode.actions) then
+		result.warnings[#result.warnings + 1] = Compiler.FILLER_WARNING
+	end
 	return result
+end
+
+Compiler.FILLER_WARNING = "Every Spell Has a Trigger: Add a Filler Without One"
+
+-- Whether every action on the global cooldown is a spell with a trigger, leaving nothing to cast when none is met.
+function Compiler.NeedsFiller(actions)
+	local any, filler = false, false
+	for _, a in ipairs(actions or {}) do
+		if not a.offGcd and a.kind ~= "next" then
+			any = true
+			filler = filler or a.kind ~= "spell" or trim(a.trigger or "") == ""
+		end
+	end
+	return any and not filler
 end
 
 -- Mode numbers a condition rule names ("[form:3] 2; 1"), with any that aren't modes.

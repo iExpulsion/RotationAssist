@@ -70,6 +70,10 @@ local TRIGGER_GUIDE = {
 	"Compare with < <= > >= or =. Commas mean and; separate brackets mean or: [a][b].",
 	"#Forms and Stances",
 	"Your form, stance or presence goes in the line's Conditions, not here: [form:2] or [noform:2].",
+	"#Good to Know",
+	"A spell you just cast counts as landed for a moment, so at high ping [nobuff:X] waits for the buff instead of casting twice.",
+	"A spell the game just refused is skipped for 2 seconds, so it can't stall the rotation.",
+	"Death Knight runes are counted by Rotation Assist, since the game calls a rune spell castable while its runes recharge.",
 }
 
 local PLACES = {
@@ -89,6 +93,25 @@ end
 -- Names of what a spell with a met trigger goes ahead of: the actions above it the pick would otherwise try first
 -- (spells with no trigger or that stay in place, Sequence and Steps blocks, and Next Enemy). Off-GCD spells and once-per-reset
 -- sequences aren't in the pick's list order.
+-- A gotcha of the action at index with Smart Picks on, for a note above its details; nil when there's none.
+function Editor.Note(rotation, actions, index)
+	local a = actions[index]
+	local smart = rotation.options and rotation.options.smart
+	local block = a and ((a.kind == "sequence" and not a.once) or a.kind == "steps")
+	local below = false
+	for i = (index or 0) + 1, #actions do
+		below = below or (actions[i].kind == "spell" and not actions[i].offGcd)
+	end
+	local triggered = a and RA.Triggers.Has(a.trigger)
+	local note
+	if smart and block and below then
+		note = "Smart Picks can't tell which spell a block casts, so it stops here: the spells below only go when a trigger moves them ahead or this block can't cast. Keep blocks low in the list."
+	elseif smart and a and a.kind == "spell" and a.offGcd and not triggered then
+		note = "With no trigger, this goes on every press. Give it one, like [power>=50], to hold it back."
+	end
+	return note
+end
+
 function Editor.JumpsAhead(actions, index)
 	local names = {}
 	for i = 1, (index or 1) - 1 do
@@ -281,6 +304,13 @@ local function createDetail(parent, width, height)
 	d.status = S.Text(d, "small", C.muted)
 	d.status:SetPoint("TOPLEFT", d.title, "BOTTOMLEFT", 0, -4)
 	d.status:SetWidth(inner)
+	-- a gotcha of this action's setup (Editor.Note), wrapped and fitted with the readbacks
+	d.note = CreateFrame("Frame", nil, d)
+	d.note:SetSize(inner, 14)
+	d.note.text = S.Wrapped(d.note, "small", C.warn)
+	d.note.text:SetPoint("TOPLEFT")
+	d.note.text:SetWidth(inner)
+	d.note.text:SetJustifyH("LEFT")
 
 	-- a readback that opens its sheet when clicked, as tall as its wrapped text (Editor.FitReadbacks); hovering shows
 	-- it a line per group (b.full)
@@ -397,6 +427,7 @@ end
 -- Picks is off.
 local function layoutDetail(d, kind, placed, ignored)
 	local controls = {
+		{ d.note, show = d.noted },
 		{ d.whenHead, d.whenReadback, show = kind == "spell" or kind == "sequence" },
 		{ d.triggerHead, d.readback, show = kind == "spell" or kind == "next" },
 		{ d.smartOff, show = ignored },
@@ -1114,7 +1145,7 @@ end
 -- Sizes the detail pane's readbacks to their wrapped text; true when one changed.
 function Editor.FitReadbacks(d)
 	local changed = false
-	for _, b in ipairs({ d.whenReadback, d.readback, d.jumps }) do
+	for _, b in ipairs({ d.note, d.whenReadback, d.readback, d.jumps }) do
 		local height = math.max(14, b.text:Measure())
 		if height ~= b:GetHeight() then
 			b:SetHeight(height)
@@ -1162,6 +1193,9 @@ local function renderDetail(rotation, state, compiled)
 		d.whenReadback.text:SetText(when == "" and S.Hex(C.muted, "None: the line always runs, on your target.")
 			or RA.Conditions.Describe(when, true, paintName) or S.Hex(C.accent, when))
 		d.whenReadback.full = when ~= "" and (RA.Conditions.Describe(when, false, paintName) or when) or nil
+		local note = Editor.Note(rotation, mode.actions, state.action)
+		d.noted = note ~= nil
+		d.note.text:SetText(note or "")
 		Editor.FitReadbacks(d)
 		layoutDetail(d, action.kind, placed, ignored)
 		-- wrapped text is measured once the client has drawn it, so the pane lays out again on the next frame
@@ -1177,6 +1211,7 @@ local function renderDetail(rotation, state, compiled)
 		d.text:SetValue(action.kind == "steps" and table.concat(action.steps or {}, "\n") or action.text)
 		d.textLabel:SetText(action.kind == "steps" and "Steps, One per Line (a Spell Name or a Macro Line)" or "Lines")
 	else
+		d.noted = false
 		layoutDetail(d, "none")
 		d.none:Show()
 	end
