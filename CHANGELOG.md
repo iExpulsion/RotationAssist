@@ -1,5 +1,14 @@
 # Changelog
 
+## 1.12.0
+
+### Smart Picks
+
+- **Macro Flags:** on a game client that supports macro flags (`[flag:n]` macro conditions), Smart Picks now skips
+  lines with them instead of clearing your target. Presses no longer flicker your target or restart your auto attack,
+  and the macro is shorter, so long rotations fit without extra buttons. Without that support, the macro works as
+  before.
+
 ## 1.11.5
 
 ### Smart Picks
