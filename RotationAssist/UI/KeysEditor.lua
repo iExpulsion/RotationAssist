@@ -17,8 +17,8 @@ local frame
 local capturing
 
 local KEYS = {
-	{ key = "main", label = "Rotation Key", tip = "Casts the first ready action of the current mode. Click to set, then press the key you want." },
-	{ key = "toggle", label = "Mode Key", tip = "Goes to the next mode, casting the Mode key's spell if the rotation has one. Click to set, then press the key you want." },
+	{ key = "main", label = "Rotation Key", tip = "Casts the next spell of the current mode. Click, then press the key you want." },
+	{ key = "toggle", label = "Mode Key", tip = "Goes to the next mode, casting the rotation's mode spell if it has one. Click, then press the key you want." },
 }
 
 local function keyRow(parent, def)
@@ -50,8 +50,8 @@ end
 -- With macro flags the hold shuts lines without touching the target, so the warning about target changes goes.
 function Editor.HoldTip()
 	return RA:HasMacroFlags()
-		and "With Smart Picks, presses during the global cooldown try nothing, so failed casts don't fizzle. Your game supports macro flags, so this never touches your target."
-		or "With Smart Picks, presses during the global cooldown try nothing, so failed casts don't fizzle. It clears and restores your target around each line; some servers disconnect for that, so a server module may turn it off."
+		and "With Smart Picks, presses during the global cooldown try nothing, so no spell fizzles. With macro flags this never touches your target."
+		or "With Smart Picks, presses during the global cooldown try nothing, so no spell fizzles. To do that it clears and restores your target for every line."
 end
 
 function Editor.Create(parent, width, height)
@@ -72,11 +72,10 @@ function Editor.Create(parent, width, height)
 	f.flags.dot = S.Solid(f.flags, "ARTWORK", C.good)
 	f.flags.dot:SetSize(8, 8)
 	f.flags.dot:SetPoint("RIGHT", f.flags.text, "LEFT", -GAP, 0)
+	f.flags.tip = { text = RA.FLAGS_CHANGES }
 	f.flags:SetScript("OnEnter", function(self)
-		GameTooltip:SetOwner(self, "ANCHOR_BOTTOMLEFT")
-		GameTooltip:SetText(self.text:GetText())
-		GameTooltip:AddLine(RA.FLAGS_CHANGES, 1, 1, 1, true)
-		GameTooltip:Show()
+		self.tip.title = self.text:GetText()
+		S.ShowTip(self, "ANCHOR_BOTTOMLEFT", self.tip)
 	end)
 	f.flags:SetScript("OnLeave", function() GameTooltip:Hide() end)
 	f.rows = {}
@@ -91,15 +90,15 @@ function Editor.Create(parent, width, height)
 	note:SetText("These keys override their usual bindings while the addon is loaded. Each press casts at most one global cooldown spell; press again for the next.")
 	f.macros = S.Button(f, "Make Action Bar Macros", "secondary", 170, function()
 		RA.Window.Message(S.Hex(C.muted, RA.Keys.MakeMacros()))
-	end, "Makes RA Rotation and RA Mode macros and puts RA Rotation on your cursor, ready for a bar.")
+	end, "Makes the RA Rotation and RA Mode macros and puts RA Rotation on your cursor, ready to drop on an action bar.")
 	f.macros:SetPoint("TOPLEFT", note, "BOTTOMLEFT", 0, -GAP)
 
 	local buttonHeading = W.Heading(f, "Rotation Button")
 	buttonHeading:SetPoint("TOPLEFT", f.macros, "BOTTOMLEFT", 0, -2 * GAP)
-	f.showButton = W.Toggle(f, "Show the Rotation Button", "An on-screen button with the likely next spell, the mode and the key. Clicking it presses the Rotation key.",
+	f.showButton = W.Toggle(f, "Show the Rotation Button", "An on-screen button showing the next spell, the mode and your key. Clicking it is the same as pressing the Rotation key.",
 		function(on) RA.RotationButton.SetShown(on) RA.Window.Render() end)
 	f.showButton:SetPoint("TOPLEFT", buttonHeading, "BOTTOMLEFT", 0, -4)
-	f.lockButton = W.Toggle(f, "Lock Its Position", "Unlocked, it can be dragged out of combat; it only casts when locked.",
+	f.lockButton = W.Toggle(f, "Lock Its Position", "Unlocked, you can drag it out of combat. It only casts while locked.",
 		function(on) RA.RotationButton.SetLocked(on) RA.Window.Render() end)
 	f.lockButton:SetPoint("TOPLEFT", f.showButton, "BOTTOMLEFT", 0, 0)
 	local scaleLabel = S.Text(f, "small")
@@ -111,12 +110,12 @@ function Editor.Create(parent, width, height)
 	for i, s in ipairs(SCALES) do options[i] = { value = s, text = ("%d%%"):format(s * 100) } end
 	f.scale:SetOptions(options)
 	f.reset = S.Button(f, "Reset Position", "ghost", 100, function() RA.RotationButton.ResetPosition() end,
-		"Put the button back under the middle of the screen.")
+		"Moves the button back under the middle of the screen.")
 	f.reset:SetPoint("LEFT", f.scale, "RIGHT", GAP, 0)
 
 	local errorHeading = W.Heading(f, "Errors")
 	errorHeading:SetPoint("TOPLEFT", scaleLabel, "BOTTOMLEFT", 0, -3 * GAP)
-	f.quiet = W.Toggle(f, "Quiet Errors", "Hides red error text and spoken errors for a moment after each press. Lines fail on purpose, so without this most presses show an error.",
+	f.quiet = W.Toggle(f, "Quiet Errors", "Hides red error text and spoken errors for a moment after each press. Most presses try a spell that can't cast yet, so without this they show an error.",
 		function(on) RA.Quiet.Set(on) RA.Window.Render() end)
 	f.quiet:SetPoint("TOPLEFT", errorHeading, "BOTTOMLEFT", 0, -4)
 	f.gcdHold = W.Toggle(f, "Hold Presses During the Global Cooldown", Editor.HoldTip(),
@@ -146,6 +145,7 @@ function Editor.Render()
 	-- on, the hold clears the target for every line during the global cooldown unless the client has macro flags
 	local holdWarning = RA:HoldsDuringGcd() and RA:ClearWarning()
 	frame.holdWarning:SetText(holdWarning or "")
+	frame.gcdHold:SetWarning(RA:ClearWarning())
 	if holdWarning then frame.holdWarning:Show() else frame.holdWarning:Hide() end
 	local flagsLabel = RA:MacroFlagsName() .. " Found"
 	if RA:HasMacroFlags() and frame.flags.text:GetText() ~= flagsLabel then

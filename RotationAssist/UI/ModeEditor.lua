@@ -32,9 +32,12 @@ local OPTIONS = {
 	{ key = "attack", label = "Start Auto-Attack", note = "Melee or ranged, on a living enemy.", tip = "Each press starts auto-attack on a living enemy." },
 	{ key = "pet", label = "Send the Pet to Attack", note = "At your target.", tip = "Each press sends your pet at your target." },
 	{ key = "channels", label = "Don't Interrupt Channels", note = "Mashing can't cut a channel short.", tip = "Presses do nothing while you channel, so mashing can't cut it short." },
-	{ key = "cycle", label = "One Spell per Press", note = "One GCD spell a press, top ones most often.", tip = "Each press tries one spell on the global cooldown in priority order (1, 1 2, 1 2 3...), so the top ones come up most. For lists a plain macro stalls on." },
-	{ key = "smart", label = "Smart Picks", note = "Skips what isn't ready; a met trigger goes first.", tip = "Each press casts the spell the Rotation Button shows. Needs an enemy target, so it doesn't suit healing. Without macro flags it skips lines by clearing your target, so target frames may flicker while you mash. Overrides One Spell per Press." },
+	{ key = "cycle", label = "One Spell per Press", note = "One GCD spell a press, top ones most often.", tip = "Each press tries one spell on the global cooldown, top first (1, 1 2, 1 2 3 and so on), so the top ones come up most. For lists a plain macro gets stuck on." },
+	{ key = "smart", label = "Smart Picks", note = "Skips what isn't ready; a met trigger goes first.", tip = "Each press casts the spell the Rotation Button shows, skipping what isn't ready, and triggers decide what goes first. In combat it needs a target, so it doesn't suit healing. Replaces One Spell per Press." },
 }
+-- How Smart Picks skips a line, which depends on the client
+local SMART_FLAGS = "With macro flags it skips lines without touching your target."
+local SMART_CLEARS = "It skips lines by clearing and restoring your target, so target frames may flicker while you mash."
 
 local function edit(fn)
 	local rotation = RA.Window.Selected()
@@ -232,6 +235,10 @@ function Editor.Render(rotation)
 		-- Smart Picks clears the target to skip lines unless the client has macro flags; a server module can warn
 		local warning = key == "smart" and RA:ClearWarning()
 		t.note:SetText(warning and S.Hex(C.warn, warning) or OPTIONS[i].note)
+		if key == "smart" then
+			t:SetTooltip(OPTIONS[i].tip .. "\n\n" .. (RA:HasMacroFlags() and SMART_FLAGS or SMART_CLEARS))
+			t:SetWarning(warning or nil)
+		end
 		-- Smart Picks replaces One Spell per Press, so that one is grayed out while it's on
 		t:SetEnabled(not (key == "cycle" and options.smart))
 	end

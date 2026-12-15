@@ -9,13 +9,15 @@ RA.Widgets = Widgets
 local S = RA.Style
 local C = S.colors
 
--- A checkbox with a clickable label. onClick(on) gets the new state.
+-- A checkbox with a clickable label. onClick(on) gets the new state. Its tooltip (the kit's three-part form) is the
+-- label as a title over the description, and the warning row:SetWarning sets.
 function Widgets.Toggle(parent, label, tooltip, onClick)
 	local row = CreateFrame("Button", nil, parent)
 	row:SetHeight(S.CONTROL_H)
 	row.check = S.Check(row, nil, function() row:Click() end)
 	row.check:SetPoint("LEFT", 0, 0)
-	row.check.tooltipText = tooltip
+	local tip = { title = label, text = tooltip }
+	row.check.tooltipText = tooltip and tip
 	row.label = S.Text(row, "small")
 	row.label:SetPoint("LEFT", row.check, "RIGHT", S.GAP, 0)
 	row.label:SetText(label)
@@ -24,18 +26,15 @@ function Widgets.Toggle(parent, label, tooltip, onClick)
 		if self.check.usable then onClick(not self.check.on) end
 	end)
 	row:SetScript("OnEnter", function(self)
-		if tooltip then
-			GameTooltip:SetOwner(self, "ANCHOR_TOP")
-			GameTooltip:SetText(tooltip, nil, nil, nil, nil, true)
-			GameTooltip:Show()
-		end
+		if tip.text then S.ShowTip(self, "ANCHOR_TOP", tip) end
 	end)
 	row:SetScript("OnLeave", function() GameTooltip:Hide() end)
 	function row:SetChecked(on) self.check:SetChecked(on) end
 	function row:SetTooltip(text)
-		tooltip = text
-		self.check.tooltipText = text
+		tip.text = text
+		self.check.tooltipText = text and tip
 	end
+	function row:SetWarning(text) tip.warning = text end
 	function row:SetEnabled(on)
 		self.check:SetEnabled(on)
 		self.label:SetTextColor(unpack(on and C.text or C.muted))

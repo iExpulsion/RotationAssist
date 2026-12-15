@@ -231,8 +231,8 @@ local function renderHeader(rotation)
 	local inUse = RA.Engine.rotation == rotation
 	frame.use:SetLabel(inUse and "In Use" or "Use Rotation")
 	if inUse then frame.use:Disable() else frame.use:Enable() end
-	frame.use.tooltipText = inUse and "The rotation button is running this rotation." or
-		("Link this rotation to your active spec (%s) and put it on the rotation button."):format(RA:SpecName(RA:ActiveGroup()))
+	frame.use.tooltipText = inUse and "The Rotation Button is running this rotation." or
+		("Links this rotation to your active spec (%s) and puts it on the Rotation Button."):format(RA:SpecName(RA:ActiveGroup()))
 end
 
 local function renderRotation(rotation)

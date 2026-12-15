@@ -49,7 +49,7 @@ local CONDITIONS_GUIDE = {
 }
 
 local TRIGGER_GUIDE = {
-	"Checked by Rotation Assist as you press. While it's met, a ready spell goes first (or, set to Stay in Place, may cast in its turn) and the Rotation Button glows. While it isn't, the spell is skipped. Smart Picks makes this decide what casts.",
+	"Checked as you press. While it's met, the spell goes first when ready and the Rotation Button glows; When Met can keep it in its place or have it wait for its runes or power instead. While it isn't, the spell is skipped. With Smart Picks, this decides what casts.",
 	"#On You",
 	{ "[buff:X]  [nobuff:X]", "a buff on you" },
 	{ "[selfdebuff:X]  [noselfdebuff:X]", "a debuff on you" },
@@ -78,7 +78,7 @@ local PLACES = {
 	{ value = "keep", text = "Stay in Place", label = "When Met: Stay in Place",
 		tooltip = "The trigger only allows the spell; it waits its turn in the list. For fillers." },
 	{ value = "wait", text = "Wait for It", label = "When Met: Wait for It",
-		tooltip = "Like Jump Ahead, and while it's short only on runes or power, other lines that need the same runes or power wait too, so they can't use them up first. For big spells you save up for." },
+		tooltip = "Jumps ahead too, and while it's short only on runes or power, lines that need them hold off so it can cast. For big spells you save up for." },
 }
 local PLACE_MENU = { { heading = "When Met" }, PLACES[1], PLACES[2], PLACES[3] }
 
@@ -321,7 +321,7 @@ local function createDetail(parent, width, height)
 			rotation.options.smart = true
 			RA.Window.Edited()
 		end
-	end, "Turns on Smart Picks for this rotation, so each press casts the spell the Rotation Button shows. It's on the Modes tab too.")
+	end, "Turns on Smart Picks for this rotation, so triggers decide what casts. It's also on the Modes tab.")
 	d.smartOff.button:SetPoint("RIGHT")
 	d.smartOff.text = S.Text(d.smartOff, "small", C.warn)
 	d.smartOff.text:SetPoint("LEFT")
@@ -361,10 +361,10 @@ local function createDetail(parent, width, height)
 		"Casts each spell once, then waits until the sequence resets (a new target, the end of combat).",
 		function(on) edit(function(a) a.once = on or nil end) end)
 	d.offGcd = W.Toggle(d, "Off the Global Cooldown",
-		"Runs on every press alongside the main spell: trinkets, racials and spells off the global cooldown. With Smart Picks, it follows its trigger, like [power>=50].",
+		"Runs on every press beside the main spell: trinkets, racials and other spells off the global cooldown. With Smart Picks it follows its trigger, like [power>=50].",
 		function(on) edit(function(a) a.offGcd = on or nil end) end)
 	d.moving = W.Toggle(d, "Cast While Moving",
-		"Smart Picks skips spells with a cast time while you move. Turn this on for one you can cast on the move, such as after a proc makes it instant.",
+		"Smart Picks skips spells with a cast time while you move. Turn this on for one you can cast on the move, like one a proc makes instant.",
 		function(on) edit(function(a) a.moving = on or nil end) end)
 	d.textLabel = label(d, "Lines")
 	d.text = S.TextArea(d, "RotationAssistActionText", inner, 110, { onInput = function(text)
