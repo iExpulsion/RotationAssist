@@ -107,7 +107,7 @@ function Editor.Note(rotation, actions, index)
 	if smart and block and below then
 		note = "Smart Picks can't tell which spell a block casts, so it stops here: the spells below only go when a trigger moves them ahead or this block can't cast. Keep blocks low in the list."
 	elseif smart and a and a.kind == "spell" and a.offGcd and not triggered then
-		note = "With no trigger, this goes on every press. Give it one, like [power>=50], to hold it back."
+		note = "With no trigger, this goes on every press it can, which suits trinkets. To save it, like Heroic Strike's rage, give it a trigger such as [power>=50]."
 	end
 	return note
 end
