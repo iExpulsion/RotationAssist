@@ -62,7 +62,7 @@ local function mustClear(cast, pickIndex)
 end
 
 -- Heroic Strike, Cleave, Maul and Raptor Strike wait for the next swing. Clearing the target stops the attack and
--- drops the queued swing on the server, and a press's burst of clears with one queued has disconnected players.
+-- drops the queued swing on the server.
 Smart.NEXT_SWING = { 78, 845, 6807, 2973 }
 
 local function swingQueued()
@@ -100,32 +100,39 @@ local function pick()
 		switchedAt = GetTime()
 		Smart.next = cast.index
 	end
-	-- with a swing queued, the press runs as a plain list until it lands
+	-- with a swing queued, every clear drops it, so the press runs as a plain list with only a ready spell whose trigger
+	-- isn't met held back (Battle Shout over its own buff, 2026-12-14); the strike's line queues it again after the gates
 	local swinging = swingQueued()
+	local gated = false
 	for _, other in ipairs(casts) do
-		if swinging or other.kind == "next" then
+		if other.kind == "next" or other.offGcd then
 			clears[other.index] = nil
-		elseif other.offGcd then
-			-- its line runs after every gate; a ready one whose trigger isn't met must not cast, and clearing the target
-			-- also drops it if it was queued on the next swing (Heroic Strike below the rage it should keep)
-			local unmet = other.kind == "spell" and T.Has(other.trigger) and not T.Holds(other.trigger)
-			clears[other.index] = unmet and other.unit == nil and not RA.RotationButton.FailsQuietly(other)
-		elseif waiting then
+		elseif waiting and not swinging then
 			clears[other.index] = true
 		elseif onGcd then
 			-- with the hold off, nothing can cast during the global cooldown either, and the first GCD line to fail only
 			-- stops the GCD lines, so off-GCD lines still run: clearing for every line above the pick, twenty target
 			-- changes a press, disconnected a Warrior
 			clears[other.index] = nil
-		elseif cast == nil then
+		elseif swinging or cast == nil then
 			-- with no pick the press runs as a plain list, and only a ready spell whose trigger isn't met is held back.
 			-- Lines that will fail anyway keep the target: out of rage, every line was gated, and twenty target changes
 			-- in one press (each stopping and restarting auto-attack) disconnected a Warrior.
 			local unmet = other.kind == "spell" and T.Has(other.trigger) and not T.Holds(other.trigger)
-			clears[other.index] = unmet and RA.RotationButton.LooksReady(other)
+			clears[other.index] = (unmet and RA.RotationButton.LooksReady(other)) or nil
 		elseif other ~= cast then
 			-- a spell the game just refused would end the press again, so it's held back
 			clears[other.index] = (other.kind == "spell" and refused(other)) or mustClear(other, place)
+		end
+		gated = gated or clears[other.index] == true
+	end
+	-- off-GCD lines run after every gate; a ready one whose trigger isn't met must not cast, and clearing the target
+	-- also drops it if it was queued on the next swing (Heroic Strike below the rage it should keep). With a swing
+	-- queued and no gate clearing, they keep the target so the swing stays.
+	for _, other in ipairs(casts) do
+		if other.offGcd and other.kind ~= "next" and (gated or not swinging) then
+			local unmet = other.kind == "spell" and T.Has(other.trigger) and not T.Holds(other.trigger)
+			clears[other.index] = unmet and other.unit == nil and not RA.RotationButton.FailsQuietly(other)
 		end
 	end
 	return cast and cast.index, clears
