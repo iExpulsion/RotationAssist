@@ -20,7 +20,10 @@ in game and a button that shows what the next press casts.
   on, a press casts what the button shows; without it, triggers only change the button.
 - **Smart Picks:** each press casts the spell the Rotation Button shows: the first one that's really ready
   (cooldowns, runes, power, combo points for finishers, range, and no cast times while you move), with any ready
-  spell whose trigger is met going first. So a rotation can react to procs, debuffs, runes and cooldowns.
+  spell whose trigger is met going first. So a rotation can react to procs, debuffs, runes and cooldowns. A spell
+  can **Wait for It**, holding back the lines that would spend the runes or power it needs.
+- **Macro Flags:** on a client that offers `[flag:n]` macro conditions, Smart Picks skips lines with them instead
+  of clearing your target, so nothing flickers and macros are shorter. It's used on its own when available.
 - **One Spell per Press:** for spells a plain list can't get past, like ones waiting on runes. Each press tries the
   next spell in a cycle that returns to the top ones most often (1, 1 2, 1 2 3...), like GSE's Priority
   sequences, so mashing the key gives every spell its turn.
@@ -39,7 +42,8 @@ in game and a button that shows what the next press casts.
 - **Import and Export:** share a rotation, with all its modes, actions, triggers and notes, as one string.
 - **Quiet Errors:** hides the "Not ready yet" errors that a priority list causes on purpose.
 - **Hold Presses During the Global Cooldown:** with Smart Picks, presses during the global cooldown try nothing,
-  so failed casts don't play their fizzle sound. A server module may turn it off where the server objects.
+  so failed casts don't play their fizzle sound. Without macro flags it clears your target to do that, so a server
+  module may turn it off by default where the server objects.
 - **Per Spec:** link a rotation to one or more talent specs, and it switches with your spec.
 - **Preview:** see exactly which macro each mode runs on your character, and which spells were left out
   because you don't know them.
@@ -62,18 +66,28 @@ So a plain list can't react to procs, buffs, debuffs or target health. If someth
 changes (a form, a stance, a modifier key, your target), a condition rule can switch modes. For a buff, use the
 Mode key. Every cast still needs a key press.
 
-Smart Picks gets around this with a target trick. Before a line that would cast instead of the spell it picked,
-it clears your target for an instant, so that line (conditioned on `[exists]`) can't cast, then retargets right
-after. Lines that can't cast anyway, and lines after the pick, keep the target, so most presses don't touch it.
-What that means in play:
+Smart Picks gets around this. Each press first works out the spell to cast (the one the Rotation Button shows),
+then makes the macro's other lines skip. How it skips them depends on your game client.
+
+**With macro flags.** Some clients let an addon switch macro lines on and off with `[flag:n]` conditions. When
+yours does, Settings shows a green "Macro Flags Found" status (a server module may give it its own name), and every
+line simply carries its own flag. Your target is never touched, nothing flickers, and the macro stays short.
+
+**Without them, the target trick.** Before a line that would cast instead of the picked spell, Smart Picks clears
+your target for an instant, so that line (conditioned on `[exists]`) can't cast, then retargets right after. Lines
+that can't cast anyway, and lines after the pick, keep the target, so most presses don't touch it. In play:
 
 - Target frames can flicker on the presses that do clear.
-- It needs an enemy targeted, so it's a poor fit for healing or buffing friends. Use One Spell per Press or a
-  plain list there.
-- When nothing looks ready, a press runs the list in order, still skipping spells whose trigger isn't met. Keep a
-  filler with no trigger at the end so there's always something to cast.
 - The first clear in a fight prints "Interface action failed because of an AddOn" in chat, once per session.
   The target still clears, so it's safe to ignore.
+- Some servers disconnect players for many target changes in a row. Their server module can warn you in Settings.
+
+Either way:
+
+- In combat it needs an enemy targeted, so it's a poor fit for healing or buffing friends. Use One Spell per Press
+  or a plain list there.
+- When nothing looks ready, a press runs the list in order, still skipping spells whose trigger isn't met. Keep a
+  filler with no trigger at the end so there's always something to cast.
 
 ## Installation
 
@@ -231,6 +245,46 @@ already use.
 
 ![The Export sheet for Corruption Engine with its rotation string](docs/images/export.png)
 
+### How Smart Picks Decides
+
+Each press, Smart Picks picks one line:
+
+1. A ready spell whose trigger is met, the highest in the list first. (Set to **Stay in Place**, it waits for its
+   turn in step 2 instead.)
+2. Otherwise the first ready line from the top: a spell with no trigger, a Stay in Place spell whose trigger is met,
+   or a Sequence or Steps block.
+3. If nothing is ready, the press runs the list as a plain macro, still skipping spells whose trigger isn't met.
+
+A spell is **ready** when all of these hold:
+
+- Its line's conditions pass (`[mod:shift]`, `[@focus]` and the like).
+- It isn't on cooldown. The global cooldown doesn't count.
+- You have the mana, rage, energy or runic power, and a reactive ability such as Execute is lit.
+- For a Death Knight, the runes are up. The game calls a rune spell castable while its runes recharge, so Rotation
+  Assist counts them itself, with Death runes standing in for any kind. Server modules can add their own spells'
+  costs.
+- You're standing still for a spell with a cast time (unless it's marked **Cast While Moving**), and a finisher has
+  combo points.
+- Its target is in range: your target, or the unit its conditions cast on.
+- The game didn't refuse it in the last 2 seconds (Power Word: Shield under Weakened Soul, say).
+
+Also good to know:
+
+- **High ping:** a spell you just cast counts as landed for a moment (0.2 seconds plus twice your ping, 1.5 at most),
+  so a `[nobuff:X]` or `[nodebuff:X]` trigger waits for the aura to show instead of casting it twice while the server
+  answers.
+- **Sequence and Steps blocks:** Smart Picks can't tell which spell a block will cast, so the search stops at the
+  first block it reaches. The lines below it only go when a trigger moves them ahead or the block can't cast, so keep
+  blocks low in the list. A Sequence marked **Once per Reset** is passed over instead.
+- **Off the Global Cooldown** lines aren't part of the pick. They run on every press beside it, following their own
+  triggers.
+- **Next-swing attacks** (Heroic Strike, Cleave, Maul, Raptor Strike): while one waits for your swing, presses don't
+  drop it, and spells whose trigger isn't met stay held back. With macro flags, the press also keeps to the pick.
+- **No target:** in combat, a press with nothing targeted does nothing. Out of combat, a spell cast on yourself, like
+  a pre-pull buff, can still be picked.
+- **Wait for It** spells hold back the lines that need the same runes or power (see Add Triggers).
+- `/rota trace` prints each press's pick, and when nothing was picked, why each spell wasn't ready.
+
 ### Tips
 
 - Fewer, well-ordered spells beat a long list. Leave out anything you'd only cast by hand.
@@ -238,8 +292,8 @@ already use.
 - Smart Picks passes over spells with a cast time while you move, and finishers until you have combo points.
   For a spell you can cast on the move anyway, like Pyroblast with a `[buff:Hot Streak]` trigger, turn on
   **Cast While Moving**.
-- A macro holds 1023 characters, and each Smart Picks spell takes about 50 more than a plain one. The Preview tab
-  shows each mode's length and warns when one is over.
+- A macro holds 1023 characters. With the target trick, each Smart Picks spell takes about 50 more than a plain one;
+  with macro flags, about 10. The Preview tab shows each mode's length and warns when one is over.
 
 ## Commands
 
