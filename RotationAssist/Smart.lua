@@ -7,6 +7,7 @@ local RA = NS.RA
 -- each ClearTarget from here as blocked (and prints "Interface action failed" once) but still clears the target.
 local Smart = {}
 RA.Smart = Smart
+Smart.open = {}
 
 local NONE_SOLO = {}
 
@@ -76,6 +77,28 @@ end
 -- Which lines' gates clear the target, reused from press to press.
 local clears, NONE = {}, {}
 
+-- With macro flags a line is shut by its own flag, which touches nothing else, so every line but the pick stays shut,
+-- and after it only a spell whose trigger isn't met or that the game just refused (the lines after the pick are there
+-- in case it fails). With no pick the press is a plain list with those held back.
+local open = Smart.open
+local function opens(other, cast, place, waiting)
+	local T = RA.Triggers
+	local unmet = other.kind == "spell" and T.Has(other.trigger) and not T.Holds(other.trigger)
+	local allowed
+	if other.kind == "next" then
+		allowed = Smart.next == other.index
+	elseif other.offGcd then
+		allowed = not unmet
+	elseif waiting then
+		allowed = false
+	elseif cast == nil or other.index > place then
+		allowed = not unmet and not (other.kind == "spell" and RA.RotationButton.Refused(other))
+	else
+		allowed = other == cast
+	end
+	return allowed
+end
+
 -- With every enemy in reach done, a mashed key would switch targets many times a second.
 Smart.SWITCH_GAP = 0.25
 local switchedAt
@@ -99,6 +122,15 @@ local function pick()
 	if switch and (switchedAt == nil or GetTime() - switchedAt >= Smart.SWITCH_GAP) then
 		switchedAt = GetTime()
 		Smart.next = cast.index
+	end
+	local mode = currentMode()
+	if mode and mode.flags then
+		for k in pairs(open) do open[k] = nil end
+		for _, other in ipairs(casts) do
+			open[other.index] = opens(other, cast, place, waiting)
+			SetMacroFlag(other.index, open[other.index])
+		end
+		return cast and cast.index, NONE
 	end
 	-- with a swing queued, every clear drops it, so the press runs as a plain list with only a ready spell whose trigger
 	-- isn't met held back (Battle Shout over its own buff, 2026-12-14); the strike's line queues it again after the gates

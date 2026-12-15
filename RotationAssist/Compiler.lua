@@ -16,6 +16,8 @@ local trim = RA.Spells.Trim
 Compiler.env = {
 	name = function(spell) return RA.Spells.Name(spell) end,
 	known = function(name) return RA.Spells.Known(name) end,
+	-- a client that offers macro flags: [flag:n] conditions an addon sets with SetMacroFlag(n, on)
+	flags = function() return type(SetMacroFlag) == "function" end,
 }
 
 -- Adds a condition to every [group] of a macro condition ("[harm][@focus]" + "nochanneling" ->
@@ -62,20 +64,22 @@ function Compiler.CompileMode(rotation, mode, env, firstStep)
 	local options = rotation.options or {}
 	local guard = options.channels and "nochanneling" or nil
 	local smart = options.smart
-	local result = { lines = {}, status = {}, skipped = {}, casts = {}, steps = {}, solo = {}, warnings = {}, smart = smart }
+	-- with macro flags, a line is skipped by its own [flag:index] instead of a cleared target
+	local flags = smart and env.flags ~= nil and env.flags() or false
+	local result = { lines = {}, status = {}, skipped = {}, casts = {}, steps = {}, solo = {}, warnings = {}, smart = smart, flags = flags }
 	local early, late, gates, earlyGates, soloClicks, switches = {}, {}, {}, {}, {}, {}
 
 	-- Smart Picks gates each GCD line on [exists]: at press time the addon clears the target for every line but
 	-- the one it picked, so only that one can cast. An off-GCD spell with a trigger is gated the same way, unless it
-	-- casts on another unit, which clearing the target can't stop
+	-- casts on another unit, which clearing the target can't stop (a flag can)
 	local function gated(action)
-		local triggered = action.kind == "spell" and trim(action.trigger or "") ~= "" and not Compiler.Unit(action.when)
+		local triggered = action.kind == "spell" and trim(action.trigger or "") ~= "" and (flags or not Compiler.Unit(action.when))
 		return smart and (not action.offGcd or triggered)
 	end
 
-	local function condition(action, when)
+	local function condition(action, when, index)
 		local cond = Compiler.Merge(when, guard)
-		if gated(action) then cond = Compiler.Merge(cond, "exists") end
+		if gated(action) then cond = Compiler.Merge(cond, flags and ("flag:" .. index) or "exists") end
 		return cond
 	end
 
@@ -91,16 +95,16 @@ function Compiler.CompileMode(rotation, mode, env, firstStep)
 	-- pick out of combat (for buffing before a pull)
 	local function emitCast(action, verb, rest, index)
 		local unit = Compiler.Unit(action.when)
-		if smart and unit and not action.offGcd then
+		if smart and unit and not action.offGcd and not flags then
 			local line = command(verb, Compiler.Merge(action.when, guard), rest)
 			local number = firstStep + #result.steps
 			result.steps[#result.steps + 1] = { lines = { line } }
-			emit(action, command("/click", condition(action, ""), Compiler.STEP_BUTTON .. number), index)
+			emit(action, command("/click", condition(action, "", index), Compiler.STEP_BUTTON .. number), index)
 			result.steps[#result.steps + 1] = { lines = {}, solo = line }
 			result.solo[#result.solo + 1] = { index = index, button = number + 1, line = line }
 			soloClicks[#soloClicks + 1] = "/click [noexists] " .. Compiler.STEP_BUTTON .. (number + 1)
 		else
-			emit(action, command(verb, condition(action, action.when), rest), index)
+			emit(action, command(verb, condition(action, action.when, index), rest), index)
 		end
 		return unit
 	end
@@ -148,7 +152,7 @@ function Compiler.CompileMode(rotation, mode, env, firstStep)
 			if #lines > 0 then
 				local number = firstStep + #result.steps
 				result.steps[#result.steps + 1] = { lines = lines }
-				emit(action, command("/click", condition(action, ""), Compiler.STEP_BUTTON .. number), index)
+				emit(action, command("/click", condition(action, "", index), Compiler.STEP_BUTTON .. number), index)
 				result.casts[#result.casts + 1] = { index = index, kind = "steps" }
 			else
 				status = "skipped"
@@ -187,7 +191,7 @@ function Compiler.CompileMode(rotation, mode, env, firstStep)
 	end
 	local function addGated(from, gateOf)
 		for i, line in ipairs(from) do
-			if gateOf[i] then
+			if gateOf[i] and not flags then
 				lines[#lines + 1] = ("/run RAGate(%d)"):format(gateOf[i])
 				lines[#lines + 1] = line
 				lines[#lines + 1] = "/targetlasttarget [noexists]"
@@ -200,13 +204,19 @@ function Compiler.CompileMode(rotation, mode, env, firstStep)
 		-- with no target, /targetlasttarget would grab an old one, so the gated lines need a target to start with
 		lines[#lines + 1] = "/run RAPick()"
 		for _, line in ipairs(soloClicks) do lines[#lines + 1] = line end
-		lines[#lines + 1] = "/stopmacro [noexists]"
+		-- with flags and no target, out of combat the pick can still be a cast on another unit; in combat flags can't
+		-- pick then (as a cleared target can't), so the press stops as before
+		lines[#lines + 1] = flags and "/stopmacro [noexists,combat]" or "/stopmacro [noexists]"
 		addGated(late, gates)
 		-- after every GCD line, wherever it is in the list: the gates are decided for the target the press started with
 		for _, index in ipairs(switches) do
-			lines[#lines + 1] = ("/run RANext(%d)"):format(index)
-			lines[#lines + 1] = "/targetenemy " .. Compiler.Merge("", guard and (guard .. ",exists") or "exists")
-			lines[#lines + 1] = "/targetlasttarget [noexists]"
+			if flags then
+				lines[#lines + 1] = "/targetenemy " .. Compiler.Merge("", (guard and (guard .. ",") or "") .. "exists,flag:" .. index)
+			else
+				lines[#lines + 1] = ("/run RANext(%d)"):format(index)
+				lines[#lines + 1] = "/targetenemy " .. Compiler.Merge("", guard and (guard .. ",exists") or "exists")
+				lines[#lines + 1] = "/targetlasttarget [noexists]"
+			end
 		end
 		-- off-GCD lines come after every gate, since clearing the target stops auto-attack, and that drops a queued
 		-- next-swing attack like Heroic Strike
