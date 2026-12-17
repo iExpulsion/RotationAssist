@@ -1,5 +1,25 @@
 # Changelog
 
+## 1.13.0
+
+### Triggers
+
+- **Wait for It:** a new **When Met** choice beside Jump Ahead and Stay in Place, for big spells you save up for.
+  While its trigger is met and it's short only on runes or power, the lines that would spend them hold off so it can
+  cast. The Rotation Button shows gray while it saves up.
+- **When Met:** the line under it wraps and grows instead of being cut off.
+
+### Settings
+
+- **Macro Flags Found:** a green status on the Settings title's line shows when your game client supports macro
+  flags. Hover it to see what they change. It replaces the chat message.
+- **Tooltips:** tooltips have a white title over their text, and many read more clearly.
+
+### Smart Picks
+
+- **Notes in the Editor:** a block now says that Smart Picks stops at it, and a spell off the global cooldown with no
+  trigger says it goes on every press it can, which suits trinkets.
+
 ## 1.12.0
 
 ### Smart Picks
