@@ -1,0 +1,53 @@
+name: Bug Report
+description: "Something Rotation Assist gets wrong: a spell that doesn't go, the window or an error."
+labels: [Bug]
+body:
+  - type: input
+    id: version
+    attributes:
+      label: Rotation Assist Version
+      description: From the AddOns list or the release zip's name.
+    validations:
+      required: true
+  - type: input
+    id: module
+    attributes:
+      label: Server Module
+      description: The server module you run with it and its version, if any.
+      placeholder: None
+  - type: input
+    id: class
+    attributes:
+      label: Class and Spec
+    validations:
+      required: true
+  - type: textarea
+    id: what
+    attributes:
+      label: What Happened
+      description: What you saw, and what you expected instead.
+    validations:
+      required: true
+  - type: textarea
+    id: rotation
+    attributes:
+      label: Rotation
+      description: Your rotation's export string (Export, next to Duplicate at the top of the rotation).
+      render: text
+  - type: textarea
+    id: trace
+    attributes:
+      label: /rota trace Output
+      description: Type `/rota trace`, press the key a few times where it goes wrong, and paste what it prints, or add a screenshot of it below.
+      render: text
+  - type: textarea
+    id: error
+    attributes:
+      label: Lua Error
+      description: The full error text, if there was one.
+      render: text
+  - type: textarea
+    id: screenshots
+    attributes:
+      label: Screenshots
+      description: Drag images here.
