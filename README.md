@@ -1,5 +1,7 @@
 # Rotation Assist
 
+![Rotation Assist: your whole priority list, on one key](docs/images/promo.svg)
+
 One-button rotations for WoW 3.3.5a, made for accessibility.
 Bind one key, or click one big on-screen button, and each press casts the first spell in your priority list that's
 ready. It's an alternative to the GSE backports, built around what a 3.3.5a macro can really do, with an editor
