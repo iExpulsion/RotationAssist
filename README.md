@@ -337,6 +337,10 @@ it about those changes. Install a module next to Rotation Assist; it loads after
 
 To write one for your server, read [docs/MODULES.md](docs/MODULES.md).
 
+## Support
+
+Rotation Assist is free. If it saves you time, you can [sponsor its development](https://github.com/sponsors/iExpulsion).
+
 ## License
 
 MIT. Bundles [LibDeflate](https://github.com/SafeteeWoW/LibDeflate) (zlib License) to compress rotation
